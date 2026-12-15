@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#141420">
   <link rel="icon" type="image/png" href="./image/icon.png">
   <title>TL Chess</title>
-  <script type="module" crossorigin src="./assets/app-Cjvrp--3.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/app-Dz7mWVSO.css">
+  <script type="module" crossorigin src="./assets/app-DCVTAkW0.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/app-BDXvhzcD.css">
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -56,11 +56,11 @@
           </div>
           <div class="board-actions">
             <button id="online-open" class="primary"><svg><use href="#i-link"/></svg>Онлайн</button>
-            <button id="draw-toggle" class="secondary" aria-pressed="false">↗ Стрелки</button>
+            <button id="draw-toggle" class="secondary" aria-pressed="false">↗ Метки</button>
             <button id="flip" class="secondary" aria-label="Повернуть доску"><svg><use href="#i-flip"/></svg><span>Поворот</span></button>
           </div>
           <div id="draw-tools" class="draw-tools" hidden>
-            <p>Коснись начала и конца стрелки или проведи по доске.</p>
+            <p>Выбери цвет для стрелки или значок для отметки клетки.</p>
             <div class="draw-options">
               <button data-color="green" class="color-swatch active" aria-label="Зелёный" aria-pressed="true"></button>
               <button data-color="orange" class="color-swatch" aria-label="Оранжевый" aria-pressed="false"></button>
@@ -68,6 +68,7 @@
               <button data-color="blue" class="color-swatch" aria-label="Синий" aria-pressed="false"></button>
               <button id="clear-arrows" class="secondary">Очистить</button>
             </div>
+            <div id="move-tool-marks" class="move-tool-marks" role="group" aria-label="Отметка клетки"></div>
           </div>
         </div>
         <aside class="game-panel">
@@ -84,6 +85,7 @@
             <summary>Действия партии</summary>
             <div id="overview-content" class="tab-content">
             <button id="reset" class="secondary"><svg><use href="#i-refresh"/></svg>Начать заново</button>
+            <button id="pgn-open" class="secondary">PGN · Импорт и экспорт</button>
             <div id="ready-box" class="turn-card" hidden><div><strong>Подтверди готовность</strong><small id="ready-count"></small></div><button id="ready-btn" class="primary">Готов</button></div>
             <div id="engine-box" class="engine-box" hidden><button id="engine-toggle" class="secondary">Подсказка Stockfish</button><output id="engine-result" hidden></output></div>
             <button id="local-mode" class="secondary" hidden>Локальная доска</button>
@@ -114,6 +116,11 @@
         <div class="profile-intro">
           <div class="profile-avatar" id="profile-avatar"><svg><use href="#i-user"/></svg></div>
           <div><p class="eyebrow">ПРОФИЛЬ ИГРОКА</p><h1 id="profile-display-name">Профиль</h1><p id="profile-handle" class="profile-handle"></p></div>
+        </div>
+        <div id="profile-progress" class="progress-card" hidden>
+          <div class="progress-top"><span id="level-name"></span><span id="xp-total"></span></div>
+          <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
+          <small id="xp-next"></small>
         </div>
         <p id="stats" class="muted">Войди в аккаунт для просмотра статистики.</p>
       </div>
@@ -178,6 +185,20 @@
           <div id="piece-skins" class="theme-gallery" role="group" aria-label="Скин фигур"></div>
         </div>
       </div>
+      <div class="surface"><details class="appearance-details"><summary><strong>Эффекты движения</strong></summary>
+        <div class="effect-demo" id="effect-demo" aria-hidden="true"><span class="effect-demo-piece" id="demo-piece">♞︎</span></div>
+        <button class="secondary" id="replay-effect">▶ Предпросмотр</button>
+        <div class="effect-gallery" id="trail-options"></div>
+      </details></div>
+      <div class="surface"><details class="appearance-details"><summary><strong>Эффекты результата</strong></summary>
+        <h3>Победа</h3><div class="effect-gallery" id="win-options"></div>
+        <h3>Поражение</h3><div class="effect-gallery" id="loss-options"></div>
+      </details></div>
+      <div class="surface"><h2>Доска</h2>
+        <label class="check"><input type="checkbox" id="sound-setting"> Звуки ходов</label>
+        <label class="check"><input type="checkbox" id="coords-setting"> Координаты</label>
+        <label class="check"><input type="checkbox" id="legal-setting"> Подсветка доступных ходов</label>
+      </div>
       <div class="surface"><h2>Приватность</h2><label class="check"><input type="checkbox" id="analytics"> Разрешить анонимную статистику</label><p class="muted">Статистика включается только после согласия. Можно отключить в любой момент.</p></div>
     </section>
   </main>
@@ -198,6 +219,12 @@
   <dialog id="classify-dialog" class="sheet">
     <div class="sheet-head"><h2>Оценка хода</h2><button id="close-classify" class="secondary" aria-label="Закрыть">×</button></div>
     <p class="muted">Личная отметка выбранного хода.</p><div id="classification-options" class="classification-options"></div>
+  </dialog>
+  <dialog id="pgn-dialog" class="sheet">
+    <div class="sheet-head"><h2>Партия PGN</h2><button id="pgn-close" class="secondary" aria-label="Закрыть">×</button></div>
+    <textarea id="pgn-text" rows="7" placeholder="Вставь PGN партии"></textarea>
+    <div class="control-grid"><button id="pgn-import" class="secondary">Загрузить в тренировку</button><button id="pgn-export" class="secondary">Показать PGN</button></div>
+    <button id="pgn-copy" class="primary">Копировать</button><p id="pgn-message" class="muted" role="status"></p>
   </dialog>
   <dialog id="promotion"><h2>Превращение пешки</h2><p class="muted">Выбери фигуру</p><div id="promotion-options"></div><button class="secondary" id="cancel-promotion">Отмена</button></dialog>
 </body>

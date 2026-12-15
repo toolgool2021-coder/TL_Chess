@@ -7,6 +7,7 @@ import { getAnalytics, isSupported, setAnalyticsCollectionEnabled, logEvent } fr
 import { Chess } from 'chess.js';
 import { firebaseConfig } from './firebase-config.js';
 import { MODES, ratingAfter } from './rating.js';
+import { earnedXp } from './progression.js';
 import { normalizeUsername, imageUrl } from './identity.js';
 import { resultFromMoves, resultForPosition } from './game-result.js';
 
@@ -35,7 +36,7 @@ function decoded(id,g) {
   return {...g,id,fen:chess.fen(),san,result:resultForPosition(chess),remaining,lastMoveAt:ms(g.turnAt),readyAtMs:ms(g.readyAt)};
 }
 function initialProfile(uid) {
-  return {name:'Игрок '+uid.slice(0,6),rating:uid===ADMIN_UID?1500:700,games:0,wins:0,draws:0,losses:0,ratedAllowed:true,lastRatedGame:''};
+  return {name:'Игрок '+uid.slice(0,6),rating:uid===ADMIN_UID?1500:700,games:0,wins:0,draws:0,losses:0,ratedAllowed:true,lastRatedGame:'',xp:0};
 }
 export function createChessClient() {
   let analytics, analyticsEnabled = false;
@@ -180,7 +181,8 @@ export function createChessClient() {
         const [ws,bs]=await Promise.all([tx.get(wr),tx.get(br)]);
         const w=ws.data(),b=bs.data(),score=outcome==='draw'?500:outcome==='white'?1000:0;
         for(const [pr,p,s,opp] of [[wr,w,score,b.rating],[br,b,1000-score,w.rating]]) {
-          tx.update(pr,{rating:ratingAfter(p.rating,opp,s),games:p.games+1,wins:p.wins+(s===1000?1:0),
+          const rating=ratingAfter(p.rating,opp,s);
+          tx.update(pr,{rating,xp:(p.xp||0)+earnedXp(p.rating,rating,s),games:p.games+1,wins:p.wins+(s===1000?1:0),
             draws:p.draws+(s===500?1:0),losses:p.losses+(s===0?1:0),lastRatedGame:d.id});
         }
       }

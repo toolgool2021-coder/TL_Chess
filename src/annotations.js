@@ -9,7 +9,10 @@ export const CLASSIFICATIONS = [
   {id:'inaccuracy',label:'Неточность',symbol:'?!',color:'#e5ae42',image:null},
   {id:'mistake',label:'Ошибка',symbol:'?',color:'#e88642',image:null},
   {id:'blunder',label:'Грубая ошибка',symbol:'??',color:'#dc5555',image:null},
-  {id:'forced',label:'Вынужденный',symbol:'□',color:'#8d91a0',image:null}
+  {id:'miss',label:'Упущенная возможность',symbol:'✕',color:'#dc5555',image:null},
+  {id:'forced',label:'Вынужденный',symbol:'→',color:'#8d91a0',image:null},
+  {id:'checkmate',label:'Мат',symbol:'#',color:'#dc5555',image:null},
+  {id:'draw',label:'Ничья',symbol:'½',color:'#606171',image:null}
 ];
 export const ARROW_COLORS={green:'#64bd54',orange:'#ed9c3c',red:'#e45d5d',blue:'#539ce5'};
 export function squarePoint(square,flipped=false) {

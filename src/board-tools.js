@@ -5,27 +5,40 @@ function node(tag,attrs={}) {
   for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,String(v));
   return el;
 }
+// A badge stays in the upper left of its square in either board orientation.
+export function badgePoint(square,flipped=false) {
+  const p=squarePoint(square,flipped);
+  return {x:p.x-29,y:p.y-29};
+}
 export function boardTools({board,overlay,getContext,onChange}) {
-  let enabled=false,color='green',start=null,drag=null,preview=null,suppress=false;
-  const drawings=new Map();
+  let enabled=false,color='green',mode='arrow',markId='best',start=null,drag=null,preview=null,suppress=false;
+  const drawings=new Map(),badges=new Map();
   function squareAt(e) {
     const r=board.getBoundingClientRect();
     const x=Math.floor((e.clientX-r.left)/r.width*8),y=Math.floor((e.clientY-r.top)/r.height*8);
     if(x<0||x>7||y<0||y>7) return null;
     return getContext().flipped ? 'hgfedcba'[x]+String(y+1) : 'abcdefgh'[x]+String(8-y);
   }
-  function list() {
+  function collection(map,make) {
     const key=getContext().key;
-    if(!drawings.has(key)) drawings.set(key,[]);
-    return drawings.get(key);
+    if(!map.has(key)) map.set(key,make());
+    return map.get(key);
   }
+  const list=()=>collection(drawings,()=>[]);
+  const placed=()=>collection(badges,()=>new Map());
   function add(from,to) {
     if(!from||!to) return;
     const items=list(),i=items.findIndex(a=>a.from===from&&a.to===to&&a.color===color);
     if(i>=0) items.splice(i,1); else items.push({from,to,color});
     render();
   }
-  function arrow(a,defs,flipped,engine=false) {
+  function place(square) {
+    if(!square) return;
+    if(placed().get(square)===markId) placed().delete(square);
+    else placed().set(square,markId);
+    render();
+  }
+  function arrow(a,flipped,engine=false) {
     const c=engine?'#41d38a':ARROW_COLORS[a.color];
     if(a.from===a.to) {
       const p=squarePoint(a.from,flipped);
@@ -34,7 +47,19 @@ export function boardTools({board,overlay,getContext,onChange}) {
     }
     const id=engine?'arrow-engine':'arrow-'+a.color;
     overlay.append(node('path',{d:arrowPath(a.from,a.to,flipped),fill:'none',stroke:c,'stroke-width':engine?14:18,
-      'stroke-linecap':'round','stroke-linejoin':'round','marker-end':'url(#'+id+')',opacity:engine ? .95 : .78}));
+      'stroke-linecap':'round','stroke-linejoin':'round','marker-end':'url(#'+id+')',opacity:engine?.95:.78}));
+  }
+  function badge(id,square,flipped) {
+    const mark=CLASSIFICATIONS.find(x=>x.id===id);
+    if(!mark || !square) return;
+    const {x,y}=badgePoint(square,flipped),g=node('g');
+    if(mark.image) g.append(node('image',{href:mark.image,x:x-22,y:y-22,width:44,height:44}));
+    else {
+      g.append(node('circle',{cx:x,cy:y,r:18,fill:mark.color,stroke:'#fff','stroke-width':2}));
+      const t=node('text',{x,y:y+6,'text-anchor':'middle',fill:'#fff','font-size':mark.symbol.length>1?17:23,'font-weight':800,stroke:'none'});
+      t.textContent=mark.symbol;g.append(t);
+    }
+    overlay.append(g);
   }
   function render() {
     const ctx=getContext(),defs=node('defs');
@@ -43,22 +68,12 @@ export function boardTools({board,overlay,getContext,onChange}) {
       m.append(node('path',{d:'M 0 0 L 12 6 L 0 12 L 3 6 Z',fill:c}));defs.append(m);
     }
     overlay.replaceChildren(defs);
-    for(const a of list()) arrow(a,defs,ctx.flipped);
-    if(preview) arrow(preview,defs,ctx.flipped);
+    for(const a of list()) arrow(a,ctx.flipped);
+    if(preview) arrow(preview,ctx.flipped);
     if(ctx.hint && /^[a-h][1-8][a-h][1-8]/.test(ctx.hint))
-      arrow({from:ctx.hint.slice(0,2),to:ctx.hint.slice(2,4)},defs,ctx.flipped,true);
-    const mark=CLASSIFICATIONS.find(x=>x.id===ctx.mark);
-    if(mark && ctx.last) {
-      const p=squarePoint(ctx.last,ctx.flipped),g=node('g');
-      const x=p.x+27,y=p.y-27;
-      if(mark.image) g.append(node('image',{href:mark.image,x:x-20,y:y-20,width:40,height:40}));
-      else {
-        g.append(node('circle',{cx:x,cy:y,r:21,fill:mark.color,stroke:'#fff','stroke-width':2}));
-        const t=node('text',{x,y:y+6,'text-anchor':'middle',fill:'#fff','font-size':mark.symbol.length>1?18:24,'font-weight':800,stroke:'none'});
-        t.textContent=mark.symbol;g.append(t);
-      }
-      overlay.append(g);
-    }
+      arrow({from:ctx.hint.slice(0,2),to:ctx.hint.slice(2,4)},ctx.flipped,true);
+    if(ctx.mark && ctx.last) badge(ctx.mark,ctx.last,ctx.flipped);
+    for(const [square,id] of placed()) badge(id,square,ctx.flipped);
   }
   board.addEventListener('contextmenu',e=>e.preventDefault());
   board.addEventListener('pointerdown',e=>{
@@ -68,7 +83,7 @@ export function boardTools({board,overlay,getContext,onChange}) {
     board.setPointerCapture(e.pointerId);
   });
   board.addEventListener('pointermove',e=>{
-    if(!drag) return;
+    if(!drag || (mode==='mark' && drag.button!==2)) return;
     const sq=squareAt(e);
     if(sq && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>7) {
       preview={from:drag.sq,to:sq,color};render();
@@ -79,6 +94,7 @@ export function boardTools({board,overlay,getContext,onChange}) {
     const d=drag,sq=squareAt(e);drag=null;preview=null;suppress=true;
     setTimeout(()=>{suppress=false},0);
     if(!sq) {render();return;}
+    if(mode==='mark' && d.button!==2) {place(sq);start=null;return;}
     const moved=Math.hypot(e.clientX-d.x,e.clientY-d.y)>7;
     if(moved || d.button===2) {add(d.sq,sq);start=null;}
     else if(start) {add(start,sq);start=null;}
@@ -91,6 +107,7 @@ export function boardTools({board,overlay,getContext,onChange}) {
       const sq=e.target.closest('[data-square]')?.dataset.square;
       if(!sq) return;
       e.preventDefault();e.stopImmediatePropagation();
+      if(mode==='mark') {place(sq);return;}
       if(start) {add(start,sq);start=null;preview=null;render();}
       else {start=sq;preview={from:sq,to:sq,color};render();}
     }
@@ -104,7 +121,8 @@ export function boardTools({board,overlay,getContext,onChange}) {
       document.getElementById('draw-tools').hidden=!enabled;
       onChange?.(enabled);render();return enabled;
     },
-    color(c) {if(ARROW_COLORS[c]) color=c;},
-    clear() {drawings.set(getContext().key,[]);start=null;preview=null;render();}
+    color(c) {if(ARROW_COLORS[c]) {color=c;mode='arrow';start=null;preview=null;render();}},
+    mark(id) {if(CLASSIFICATIONS.some(m=>m.id===id)) {markId=id;mode='mark';start=null;preview=null;render();}},
+    clear() {drawings.delete(getContext().key);badges.delete(getContext().key);start=null;preview=null;render();}
   };
 }

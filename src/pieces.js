@@ -6,6 +6,8 @@ const glyphs={
 };
 export const BUILTIN_SKINS=[
   {id:'classic',name:'Классика'},
+  {id:'pixel',name:'Пиксель'},
+  {id:'ornament',name:'Орнамент'},
   {id:'outline',name:'Контур'},
   {id:'graphite',name:'Графит'},
   {id:'amethyst',name:'Аметист'}
@@ -13,6 +15,7 @@ export const BUILTIN_SKINS=[
 export function skinName(id) {
   return BUILTIN_SKINS.find(s=>s.id===id)?.name || (id==='blue'?'Синий':id.replace(/[_-]/g,' '));
 }
+const flat=import.meta.glob('../image/optimized/pieces/*.webp',{eager:true,query:'?url',import:'default'});
 const sets=import.meta.glob('../image/pieces/*/*/*.{png,webp,svg}',{eager:true,query:'?url',import:'default'});
 const legacy=import.meta.glob('../image/*_{default,Skin_1}.{png,webp,svg}',{eager:true,query:'?url',import:'default'});
 export function availableSkins() {
@@ -26,6 +29,11 @@ export function availableSkins() {
 }
 function findImage(type,color,skin) {
   const name=names[type], side=color==='w'?'white':'black';
+  const prefix='../image/optimized/pieces/'+name+'_';
+  const flatName=skin==='classic' || ['outline','graphite','amethyst'].includes(skin) ? (color==='w'?'W':'B')+'_default'
+    : skin==='pixel' ? (color==='w'?'W':'B')+'_Skin_1' : skin==='ornament' ? 'Skin_2' : null;
+  const flatUrl=flatName && flat[prefix+flatName+'.webp'];
+  if(flatUrl) return {url:flatUrl,blackFilter:false,ornamentBlack:skin==='ornament' && color==='b'};
   for(const ext of ['png','webp','svg']) {
     const url=sets['../image/pieces/'+skin+'/'+side+'/'+name+'.'+ext];
     if(url) return {url,blackFilter:false};
@@ -51,7 +59,7 @@ export function pieceImage(piece,selected='classic',ownColor=null) {
   if(art) {
     const img=document.createElement('img');
     img.src=art.url;img.alt='';img.draggable=false;
-    img.className='chess-piece'+(art.blackFilter?' classic-black':'')+(builtin && skin!=='classic'?' art-style-'+skin:'');
+    img.className='chess-piece'+(art.blackFilter?' classic-black':'')+(art.ornamentBlack?' ornament-black':'')+(builtin && ['outline','graphite','amethyst'].includes(skin)?' art-style-'+skin:'');
     return img;
   }
   const span=document.createElement('span');

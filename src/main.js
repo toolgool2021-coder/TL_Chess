@@ -11,17 +11,26 @@ import { checkedKing, resultFromMoves, resultForPosition } from './game-result.j
 import { pieceImage, availableSkins, skinName } from './pieces.js';
 import { BOARD_THEMES,boardTheme,applyBoardTheme } from './board-themes.js';
 import { ownPieceColor } from './skin-policy.js';
+import { MOVE_EFFECTS,effectId,playTrail,stagePoint } from './move-effects.js';
+import { REWARDS,RESULT_EFFECTS,levelFor,requiredLevel,unlocked } from './progression.js';
+import { playResultEffect } from './result-effects.js';
+import { playBoardSound } from './board-preferences.js';
 
 const $ = id => document.getElementById(id);
 const client = createChessClient();
 let local = new Chess(), user = null, game = null, gameId = null, unsubscribe;
 let selected = null, flipped = false, busy = false;
 let metricsEnabled = localStorage.getItem('tl-server-metrics') === 'yes';
-let lastPosition = '';
+let lastPosition = '',lastRenderPly=-1,lastRenderGame='',lastResultFx='';
 const skins=availableSkins();
 let mySkin=localStorage.getItem('tl-chess-my-skin') || localStorage.getItem('tl-chess-black-skin') || 'classic';
 if(!skins.includes(mySkin)) mySkin='classic';
 const myColor=()=>ownPieceColor(game,user?.uid,!!game && reviewing?.id===game.id);
+let trail=effectId(localStorage.getItem('tl-chess-trail'));
+let winStyle=localStorage.getItem('tl-chess-win') || 'glow',lossStyle=localStorage.getItem('tl-chess-loss') || 'fade';
+const xp=()=>user?.profile?.xp||0;
+const prefs={sound:localStorage.getItem('tl-chess-sound')!=='off',
+  coords:localStorage.getItem('tl-chess-coords')!=='off',legal:localStorage.getItem('tl-chess-legal')!=='off'};
 let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null;
 const playerProfiles=new Map();
 let historyPly=null, lastEventKey='', eventTimer, settling=false;
@@ -137,6 +146,7 @@ function setupAppearance() {
     }
     const button=choiceButton(id,skinName(id),art);
     button.onclick=()=>{
+      if(!unlocked('skin:'+id,xp())) return;
       mySkin=id;localStorage.setItem('tl-chess-my-skin',mySkin);
       updateAppearancePreview();render();
     };
@@ -144,6 +154,103 @@ function setupAppearance() {
   }
   updateAppearancePreview();
 }
+function applyRewardPreferences() {
+  const skin=localStorage.getItem('tl-chess-my-skin') || 'classic';
+  mySkin=skins.includes(skin) && unlocked('skin:'+skin,xp()) ? skin : 'classic';
+  const t=effectId(localStorage.getItem('tl-chess-trail'));
+  trail=unlocked('trail:'+t,xp())?t:'soft';
+  const w=localStorage.getItem('tl-chess-win') || 'glow',l=localStorage.getItem('tl-chess-loss') || 'fade';
+  winStyle=RESULT_EFFECTS.win.some(e=>e.id===w) && unlocked('win:'+w,xp())?w:'glow';
+  lossStyle=RESULT_EFFECTS.loss.some(e=>e.id===l) && unlocked('loss:'+l,xp())?l:'fade';
+}
+function demoTrail() {
+  const stage=$('effect-demo'),piece=$('demo-piece');
+  const r=stage.getBoundingClientRect(),from={x:r.width*.1,y:r.height/2},to={x:r.width*.9,y:r.height/2};
+  piece.getAnimations().forEach(a=>a.cancel());
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  playTrail(stage,from,to,trail,550);
+  piece.animate([{transform:'translate(-50%,-50%)'},
+    {transform:'translate(calc(-50% + '+(to.x-from.x)+'px),-50%)'}],{duration:550,easing:'linear'});
+}
+function refreshRewards() {
+  for(const b of $('piece-skins').children) {
+    const key='skin:'+b.dataset.id,locked=!unlocked(key,xp());
+    b.disabled=locked;b.classList.toggle('locked',locked);
+    b.querySelector('.reward-lock')?.remove();
+    if(locked) {const label=document.createElement('span');label.className='reward-lock';label.textContent='Уровень '+requiredLevel(key);b.append(label);}
+  }
+  updateAppearancePreview();
+  function choices(container,items,category,current,select) {
+    const el=$(container);el.replaceChildren();
+    for(const item of items) {
+      const key=category+':'+item.id,locked=!unlocked(key,xp()),b=document.createElement('button');
+      b.className='effect-choice'+(locked?' locked':'');b.disabled=locked;
+      b.setAttribute('aria-pressed',String(current===item.id));
+      const name=document.createElement('strong');name.textContent=item.name;b.append(name);
+      const detail=document.createElement('small');detail.textContent=locked?'Уровень '+requiredLevel(key):(item.description||'Доступно');b.append(detail);
+      b.onclick=()=>{select(item.id);refreshRewards();};el.append(b);
+    }
+  }
+  choices('trail-options',MOVE_EFFECTS,'trail',trail,id=>{
+    trail=id;localStorage.setItem('tl-chess-trail',id);demoTrail();
+  });
+  choices('win-options',RESULT_EFFECTS.win,'win',winStyle,id=>{
+    winStyle=id;localStorage.setItem('tl-chess-win',id);
+    playResultEffect($('effect-demo'),'win',id);
+  });
+  choices('loss-options',RESULT_EFFECTS.loss,'loss',lossStyle,id=>{
+    lossStyle=id;localStorage.setItem('tl-chess-loss',id);
+    playResultEffect($('effect-demo'),'loss',id);
+  });
+}
+function setupMarkTools() {
+  const box=$('move-tool-marks');
+  for(const mark of CLASSIFICATIONS) {
+    const b=document.createElement('button');b.className='mark-tool';b.setAttribute('aria-pressed','false');
+    const badge=document.createElement('span');badge.className='classification-badge';
+    badge.style.background=mark.color;
+    if(mark.image) {const img=document.createElement('img');img.src=mark.image;img.alt='';badge.append(img);}
+    else badge.textContent=mark.symbol;
+    const title=document.createElement('span');title.textContent=mark.label;b.append(badge,title);
+    b.onclick=()=>{
+      tools.mark(mark.id);
+      for(const x of box.children) x.setAttribute('aria-pressed',String(x===b));
+      document.querySelectorAll('[data-color]').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});
+    };
+    box.append(b);
+  }
+}
+$('replay-effect').onclick=demoTrail;
+function setupBoardPreferences() {
+  for(const key of ['sound','coords','legal']) {
+    const el=$(key+'-setting');el.checked=prefs[key];
+    el.onchange=()=>{prefs[key]=el.checked;localStorage.setItem('tl-chess-'+key,el.checked?'on':'off');render();};
+  }
+}
+$('pgn-open').onclick=()=>{
+  $('pgn-message').textContent='';$('pgn-text').value='';
+  $('pgn-import').disabled=!!game;$('pgn-dialog').showModal();
+};
+$('pgn-close').onclick=()=>$('pgn-dialog').close();
+$('pgn-export').onclick=()=>{
+  const c=new Chess();
+  for(const m of allMoves()) c.move({from:m.from,to:m.to,...(m.promotion?{promotion:m.promotion}:{})});
+  c.header('White',game?.whiteName||'Белые','Black',game?.blackName||'Чёрные');
+  $('pgn-text').value=c.pgn();$('pgn-message').textContent='PGN готов.';
+};
+$('pgn-copy').onclick=async()=>{
+  try {await navigator.clipboard.writeText($('pgn-text').value);$('pgn-message').textContent='Скопировано.';}
+  catch {$('pgn-text').select();$('pgn-message').textContent='Выделено. Скопируй текст вручную.';}
+};
+$('pgn-import').onclick=()=>{
+  if(game) return;
+  try {
+    const next=new Chess();next.loadPgn($('pgn-text').value);
+    if(!next.history().length) throw Error('empty');
+    if(local.history().length && !confirm('Заменить текущую тренировку?')) return;
+    local=next;historyPly=null;selected=null;stopHint();$('pgn-dialog').close();render();
+  } catch {$('pgn-message').textContent='Не удалось прочитать PGN.';}
+};
 function coord(text, cls) {
   const el = document.createElement('span'); el.className = 'coord ' + cls;
   el.textContent = text; el.setAttribute('aria-hidden','true'); return el;
@@ -160,7 +267,7 @@ function render() {
   const focusedSquare = document.activeElement?.dataset?.square;
   const previousSource = last && board.querySelector('[data-square="' + last.from + '"]')?.getBoundingClientRect();
   const fenKey = chess.fen();
-  const animateMove = lastPosition && lastPosition !== fenKey && previousSource &&
+  const animateMove = lastPosition && lastPosition !== fenKey && previousSource && lastRenderGame===markKey() && currentPly()===lastRenderPly+1 &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const squares = document.createDocumentFragment();
   for (const [ri, rank] of [...ranks].entries()) for (const [fi, file] of [...files].entries()) {
@@ -175,7 +282,7 @@ function render() {
       (escape ? ' escape-target' : '') +
       (escape?.captured ? ' escape-capture' : '') +
       (selected === sq ? ' selected' : '') + (last && (last.from === sq || last.to === sq) ? ' last' : '') +
-      (hintMove && (hintMove.slice(0,2)===sq || hintMove.slice(2,4)===sq) ? ' hint-square' : '') + (target ? ' target' : '') + (target?.captured ? ' capture' : '');
+      (hintMove && (hintMove.slice(0,2)===sq || hintMove.slice(2,4)===sq) ? ' hint-square' : '') + (target && prefs.legal ? ' target' : '') + (target?.captured && prefs.legal ? ' capture' : '');
     btn.setAttribute('aria-label', sq + (piece ? ' ' + sideName(piece.color) + ' ' + piece.type : ''));
     btn.setAttribute('aria-pressed', String(selected === sq));
     btn.dataset.square = sq;
@@ -187,8 +294,8 @@ function render() {
       if (x >= 0 && x < 8 && y >= 0 && y < 8) board.children[y * 8 + x]?.focus();
     };
     if (piece) btn.append(pieceImage(piece, mySkin, myColor()));
-    if (fi === 0) btn.append(coord(rank, 'rank'));
-    if (ri === 7) btn.append(coord(file, 'file'));
+    if (prefs.coords && fi === 0) btn.append(coord(rank, 'rank'));
+    if (prefs.coords && ri === 7) btn.append(coord(file, 'file'));
     btn.onclick = () => run(() => selectSquare(sq, piece, target, myTurn));
     squares.append(btn);
   }
@@ -197,11 +304,14 @@ function render() {
     const dest = board.querySelector('[data-square="' + last.to + '"] .chess-piece');
     if (dest) {
       const rect = dest.getBoundingClientRect();
+      const stage=document.querySelector('.board-stage');
+      playBoardSound(result?'end':king?'check':last?.captured?'capture':'move',prefs.sound);
+      playTrail(stage,stagePoint(stage,previousSource),stagePoint(stage,rect),trail,220);
       dest.animate([{ transform:'translate(' + (previousSource.left-rect.left) + 'px,' + (previousSource.top-rect.top) + 'px)' },
-        { transform:'translate(0,0)' }], { duration:190, easing:'cubic-bezier(.2,.75,.25,1)' });
+        { transform:'translate(0,0)' }], { duration:220, easing:'cubic-bezier(.2,.75,.25,1)' });
     }
   }
-  lastPosition = fenKey;
+  lastPosition = fenKey;lastRenderPly=currentPly();lastRenderGame=markKey();
   tools.render();
   if (focusedSquare) board.querySelector('[data-square="' + focusedSquare + '"]')?.focus({ preventScroll:true });
   const turn = chess.turn();
@@ -224,6 +334,14 @@ function render() {
   const personal=finished && participant && outcome && outcome!=='draw'
     ? (game[outcome]===user.uid ? 'Победа' : 'Поражение')+(result?.reason==='checkmate'?' · Мат':'') : event;
   showBoardEvent(personal, markKey()+':'+chess.fen()+':'+personal,finished);
+  if(finished && historyPly===null && outcome && outcome!=='draw' && (!game || participant)) {
+    const won=game ? game[outcome]===user?.uid : outcome==='white';
+    const key=markKey()+':'+chess.fen()+':'+outcome;
+    if(key!==lastResultFx && (!game || reviewing?.id!==game.id)) {
+      lastResultFx=key;
+      playResultEffect(document.querySelector('.board-stage'),won?'win':'loss',won?winStyle:lossStyle);
+    }
+  } else if(!finished) lastResultFx='';
   $('resign').hidden = !game || game.status !== 'active' || finished || reviewing?.id===game.id;
   $('cancel-room').hidden = !(waiting && game.white === user?.uid);
   $('draw-controls').hidden = game?.status !== 'active' || finished || reviewing?.id===game?.id;
@@ -372,6 +490,7 @@ $('close-classify').onclick=()=>$('classify-dialog').close();
 $('draw-toggle').onclick=()=>tools.toggle();
 document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{
   tools.color(b.dataset.color);
+  for(const x of $('move-tool-marks').children) x.setAttribute('aria-pressed','false');
   document.querySelectorAll('[data-color]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});
 });
 $('clear-arrows').onclick=()=>tools.clear();
@@ -441,6 +560,9 @@ function watch(id, initialGame = null) {
     const first = !game; game = g; selected = null; loadPlayerProfiles(g);
     if (first) flipped = !!user && g.black === user.uid;
     render();
+    if(g.status==='finished' && user && [g.white,g.black].includes(user.uid)) {
+      client.signIn().then(u=>{if(user?.uid===u.uid){user=u;applyRewardPreferences();refreshRewards();profileDisplay();}}).catch(()=>{});
+    }
     if(g.status==='active' && reviewing?.id!==g.id) {
       inspectOpponent(g);
       if(g.result) run(()=>maybeClaim(g));
@@ -515,6 +637,14 @@ function profileDisplay() {
   $('profile-display-name').textContent=user ? user.profile.name : 'Гость';
   $('profile-handle').textContent=user?.profile.username ? '@'+user.profile.username : '';
   setAvatar($('profile-avatar'),user?.profile.avatarUrl);
+  $('profile-progress').hidden=!user;
+  if(user) {
+    const p=levelFor(xp());
+    $('level-name').textContent='Уровень '+p.level;
+    $('xp-total').textContent=p.xp+' XP';
+    $('xp-fill').style.width=(100*p.within/p.needed)+'%';
+    $('xp-next').textContent=p.within+' / '+p.needed+' XP до следующего уровня';
+  }
   $('stats').textContent=user ? 'Рейтинг '+user.profile.rating+' · партий '+user.profile.games+' · побед '+user.profile.wins+(user.profile.ratedAllowed?'':' · рейтинг ограничен') : 'Войди в аккаунт для просмотра статистики.';
   if(user) {
     $('name').value=user.profile.name;
@@ -540,7 +670,7 @@ function refreshLeaders() {
 }
 let stopLeaders;
 client.onUser((u,e)=>{
-  user=u; profileDisplay(); stopLeaders?.();
+  user=u; applyRewardPreferences();refreshRewards();profileDisplay();render();stopLeaders?.();
   if(u) stopLeaders=refreshLeaders();
   else { $('leaders').replaceChildren(); $('leader-empty').hidden=false; $('leader-empty').textContent='Войди в аккаунт, чтобы увидеть рейтинг.'; }
   if(e) report(e);
@@ -723,4 +853,4 @@ const inviteId=new URL(location.href).searchParams.get('game');
 if(inviteId && /^[a-f0-9]{24}$/.test(inviteId)) {
   $('game-id').value=inviteId; notice('Код приглашения заполнен. Войди в аккаунт и подключись.');
 }
-setupAppearance(); setView(location.hash.slice(1)||'play',false); render();
+setupAppearance();applyRewardPreferences();refreshRewards();setupMarkTools();setupBoardPreferences(); setView(location.hash.slice(1)||'play',false); render();

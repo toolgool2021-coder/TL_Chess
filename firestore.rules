@@ -53,9 +53,10 @@ service cloud.firestore {
       let score = n.outcome == 'draw' ? 500 : (n.outcome == 'white') == isWhite ? 1000 : 0;
       return member(g) && g.status == 'active' && n.status == 'finished' && n.rated == true &&
         n.outcome in ['white','black','draw'] && uid in [g.white,g.black] &&
-        changed(['rating','games','wins','draws','losses','lastRatedGame']) &&
+        changed(['rating','games','wins','draws','losses','lastRatedGame','xp']) &&
         p.lastRatedGame != old.lastRatedGame &&
         p.rating == newRating(old.rating,profile(opp).rating,score) &&
+        p.get('xp',0) == old.get('xp',0) + (score == 1000 && p.rating > old.rating ? p.rating - old.rating : 0) &&
         p.games == old.games + 1 &&
         p.wins == old.wins + (score == 1000 ? 1 : 0) &&
         p.draws == old.draws + (score == 500 ? 1 : 0) &&
@@ -64,9 +65,9 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow read: if signed();
       allow create: if signed() && request.auth.uid == uid &&
-        request.resource.data.keys().hasOnly(['name','rating','games','wins','draws','losses','ratedAllowed','lastRatedGame']) &&
+        request.resource.data.keys().hasOnly(['name','rating','games','wins','draws','losses','ratedAllowed','lastRatedGame','xp']) &&
         nameOk(request.resource.data.name) &&
-        request.resource.data.rating == (admin() ? 1500 : 700) &&
+        request.resource.data.rating == (admin() ? 1500 : 700) && request.resource.data.get('xp',0) == 0 &&
         request.resource.data.games == 0 && request.resource.data.wins == 0 &&
         request.resource.data.draws == 0 && request.resource.data.losses == 0 &&
         request.resource.data.ratedAllowed == true && request.resource.data.lastRatedGame == '';

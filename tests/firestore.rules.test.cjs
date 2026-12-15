@@ -37,10 +37,15 @@ test('room, join, readiness and move access',async()=>{
 });
 test('rating settlement requires a matching finished game and both profile updates',async()=>{
   const a=db('alice'), b=db('bob');
+  const bad=writeBatch(a);
+  bad.update(doc(a,'games/'+id),{status:'finished',outcome:'black',reason:'resignation',updatedAt:stamp(),settled:true});
+  bad.update(doc(a,'profiles/alice'),{rating:685,xp:100,games:1,losses:1,lastRatedGame:id});
+  bad.update(doc(a,'profiles/bob'),{rating:715,xp:15,games:1,wins:1,lastRatedGame:id});
+  await assertFails(bad.commit());
   const batch=writeBatch(a);
   batch.update(doc(a,'games/'+id),{status:'finished',outcome:'black',reason:'resignation',updatedAt:stamp(),settled:true});
   batch.update(doc(a,'profiles/alice'),{rating:685,games:1,losses:1,lastRatedGame:id});
-  batch.update(doc(a,'profiles/bob'),{rating:715,games:1,wins:1,lastRatedGame:id});
+  batch.update(doc(a,'profiles/bob'),{rating:715,xp:15,games:1,wins:1,lastRatedGame:id});
   await assertSucceeds(batch.commit());
   await assertFails(updateDoc(doc(b,'profiles/bob'),{rating:730,games:2,wins:2,lastRatedGame:id}));
 });

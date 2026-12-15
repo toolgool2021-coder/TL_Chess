@@ -357,3 +357,52 @@ body{background:radial-gradient(ellipse at 12% 0%,#2a2441 0,transparent 42%),rad
 .art-style-amethyst{filter:sepia(.4) hue-rotate(210deg) saturate(1.5) drop-shadow(0 2px 1px #49236c)}
 @media(max-width:480px){.theme-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.appearance-preview{padding:8px}}
 @media(prefers-reduced-motion:reduce){.theme-choice{transition:none}}
+.ornament-black{filter:brightness(.68) contrast(1.15) drop-shadow(0 2px 1px #0005)}
+/* Move markers and motion */
+.move-trail{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+.trail-particle{position:absolute;display:grid;place-items:center;border-radius:50%;background:#e9d5ff;box-shadow:0 0 9px 3px #a488ff88;opacity:0}
+.trail-comet .trail-particle{background:#fff1a8;box-shadow:0 0 10px 3px #ff9d52b0}
+.trail-spark .trail-particle{background:none;box-shadow:none;color:#ffe6a3;font-size:20px;font-style:normal;text-shadow:0 0 7px #ffad65}
+.trail-neon .trail-particle{background:#67efff;box-shadow:0 0 12px 4px #37c5ff99;border-radius:3px}
+.trail-ink .trail-particle{background:#302348;box-shadow:0 0 5px 2px #44266180}
+.move-tool-marks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+.mark-tool{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:5px 2px;font-size:10px;line-height:1.2;text-align:center}
+.mark-tool[aria-pressed=true]{border-color:var(--accent);background:#3a3152}
+.mark-tool img,.mark-tool .classification-badge{width:28px;height:28px;object-fit:contain}
+.classification-badge:has(img){background:transparent!important}
+.effect-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.effect-choice{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--line);background:var(--surface2);border-radius:11px;padding:10px}
+.effect-choice[aria-pressed=true]{border-color:var(--accent);background:#342b48}
+.effect-choice strong{font-size:14px}
+.effect-choice small{color:var(--muted);font-size:11px}
+.effect-demo{position:relative;overflow:hidden;isolation:isolate;height:72px;margin:10px 0;background:conic-gradient(#81799e 25%,#e0dced 0 50%,#81799e 0 75%,#e0dced 0) 0 0/36px 36px;border-radius:10px}
+.effect-demo-piece{position:absolute;z-index:1;left:10%;top:50%;font:36px/1 Georgia,serif;color:#fff;-webkit-text-stroke:1px #494258;transform:translate(-50%,-50%)}
+@media(prefers-reduced-motion:reduce){.move-trail{display:none}}
+.result-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.result-particle{position:absolute;width:8px;height:8px;border-radius:50%;background:#d6b7ff;box-shadow:0 0 12px #a981ff;opacity:0;font-style:normal}
+.result-stars .result-particle,.result-royal .result-particle{width:auto;height:auto;background:none;box-shadow:none;color:#ffdb82;font-size:22px;text-shadow:0 0 9px #f9a94c}
+.result-rain .result-particle{background:#9ab9ed;width:3px;height:15px;border-radius:4px}
+.result-fade .result-particle{background:#77758a;box-shadow:0 0 10px #77758a}
+.result-violet .result-particle{background:#ab7cff;box-shadow:0 0 14px #a158ff}
+.progress-card{margin:12px 0;padding:16px;border:1px solid #584574;border-radius:15px;background:linear-gradient(120deg,#342847,#221e35)}
+.progress-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:750}
+.xp-track{height:8px;border-radius:20px;background:#151320;overflow:hidden;margin:10px 0 5px}
+.xp-fill{height:100%;border-radius:inherit;background:linear-gradient(90deg,#8364ed,#d0a8ff);transition:width .3s}
+.reward-lock{font-size:10px;color:var(--muted);font-weight:600}
+.theme-choice.locked,.effect-choice.locked{opacity:.65}
+@media(prefers-reduced-motion:reduce){.result-fx{display:none}.xp-fill{transition:none}}
+.appearance-details summary{cursor:pointer;font-size:18px;color:var(--ink-light,#efedfa);padding:2px 0}
+.appearance-details[open] summary{margin-bottom:14px;color:var(--accent)}
+.appearance-details h3{margin-top:12px}
+textarea{font:inherit;color:inherit;background:#171622;border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;resize:vertical}
+#pgn-dialog .control-grid{margin:10px 0}
+#pgn-message:empty{display:none}
+/* A quieter playing surface keeps the board in focus. */
+body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12121d}
+.topbar{background:#171622f5;box-shadow:0 1px 0 #ffffff08}
+.board-frame{padding:5px;background:#393349;box-shadow:0 18px 44px #07071065,0 0 0 1px #a88bdf35}
+.game-panel{border-color:#353147;border-radius:16px;background:#1b1a29}
+.board-actions .secondary,.board-actions .primary{min-height:42px;border-radius:11px}
+.panel-section summary{transition:color .15s,background .15s}
+.panel-section summary:hover{color:#e5d9ff}
+@media(max-width:480px){.board-frame{padding:3px}.move-tool-marks{grid-template-columns:repeat(4,minmax(0,1fr))}}
