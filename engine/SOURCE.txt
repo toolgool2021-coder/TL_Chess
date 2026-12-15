@@ -1,0 +1,3 @@
+Stockfish 19 lite single-threaded, npm stockfish@19.0.2
+https://github.com/official-stockfish/Stockfish
+https://github.com/nmrugg/stockfish.js

@@ -31,6 +31,7 @@
         <button data-view="play" class="nav-item active"><svg><use href="#i-board"/></svg><span>Играть</span></button>
         <button data-view="leaders" class="nav-item"><svg><use href="#i-trophy"/></svg><span>Рейтинг</span></button>
         <button data-view="profile" class="nav-item"><svg><use href="#i-user"/></svg><span>Профиль</span></button>
+        <button data-view="admin" id="admin-nav" class="nav-item" hidden><svg><use href="#i-settings"/></svg><span>Админ</span></button>
         <button data-view="settings" class="nav-item"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
       </nav>
       <div class="connection"><span class="connection-dot" id="connection-dot"></span><span id="connection">Локальный режим</span></div>
@@ -64,6 +65,8 @@
               <button id="flip" class="secondary"><svg><use href="#i-flip"/></svg>Повернуть</button>
               <button id="reset" class="secondary"><svg><use href="#i-refresh"/></svg>Начать заново</button>
             </div>
+            <div id="ready-box" class="turn-card" hidden><div><strong>Подтверди готовность</strong><small id="ready-count"></small></div><button id="ready-btn" class="primary">Готов</button></div>
+            <div id="engine-box" class="engine-box"><button id="engine-toggle" class="secondary">Подсказка Stockfish</button><output id="engine-result" hidden></output></div>
             <button id="local-mode" class="secondary" hidden>Локальная доска</button>
             <button id="resume" class="secondary" hidden>Вернуться к партии</button>
             <button id="cancel-room" class="secondary danger" hidden>Закрыть комнату</button>
@@ -72,14 +75,20 @@
               <button id="accept-draw" class="secondary" hidden>Принять</button>
               <button id="decline-draw" class="secondary" hidden>Отклонить</button>
             </div>
+            <button id="accept-claim" class="secondary" hidden>Подтвердить окончание партии</button>
             <button id="resign" class="secondary danger" hidden><svg><use href="#i-flag"/></svg>Сдаться</button>
             <div class="divider"></div>
             <p class="eyebrow">ОНЛАЙН</p>
             <h3>Играть с соперником</h3>
-            <p class="muted">Создай комнату или подключись по коду партии.</p>
+            <p class="muted">Выбери контроль времени и начни поиск соперника по рейтингу.</p>
+            <label class="field-label" for="mode">Контроль времени</label>
+            <select id="mode"><option value="bullet">Пуля · 1+0</option><option value="blitz" selected>Блиц · 3+2</option><option value="rapid">Рапид · 10+0</option><option value="correspondence">Заочные · 1 день</option></select>
+            <label class="check"><input type="checkbox" id="rated" checked> Рейтинговая партия</label>
+            <button class="primary" id="search">Найти соперника</button>
+            <button class="secondary" id="stop-search" hidden>Остановить поиск</button>
             <button class="primary" id="create"><svg><use href="#i-link"/></svg>Создать комнату</button>
             <form id="join-form" class="join-form"><input id="game-id" placeholder="Код партии" required maxlength="24" pattern="[a-f0-9]{24}" aria-label="Код партии"><button class="secondary">Войти</button></form>
-            <div class="control-grid"><button id="public" class="secondary">Открытая комната</button><button id="lobby" class="secondary">Найти игру</button></div>
+            <div class="control-grid"><button id="public" class="secondary">Открытая комната</button><button id="lobby" class="secondary">Список комнат</button></div>
             <div id="rooms" class="rooms"></div>
             <div id="invite" class="invite" hidden></div>
           </div>
@@ -97,20 +106,40 @@
         <form id="profile-form" class="join-form"><input id="name" minlength="3" maxlength="20" placeholder="Имя игрока" aria-label="Имя игрока"><button class="primary">Сохранить</button></form>
       </div>
       <div class="surface">
-        <h2>Доступ к профилю</h2>
-        <p class="muted">Сохрани одноразовый ключ, чтобы восстановить рейтинг на другом устройстве. Храни его в тайне.</p>
-        <button id="make-recovery" class="secondary">Создать ключ</button>
-        <output id="recovery-key" class="recovery-key" hidden></output>
-        <form id="recover-form" class="join-form">
-          <input id="recover-input" type="password" autocomplete="off" placeholder="Ключ восстановления" minlength="64" maxlength="64" required aria-label="Ключ восстановления">
-          <button class="secondary">Восстановить</button>
+        <h2>Вход в аккаунт</h2>
+        <p id="auth-state" class="muted">Войди, чтобы играть онлайн и сохранять рейтинг.</p>
+        <button id="google-login" class="secondary">Войти через Google</button>
+        <form id="auth-form" class="auth-form">
+          <input id="email" type="email" autocomplete="email" placeholder="Электронная почта" required>
+          <input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="Пароль" required>
+          <div class="control-grid"><button class="primary" id="email-login">Войти</button><button class="secondary" type="button" id="register">Регистрация</button></div>
         </form>
+        <button id="logout" class="secondary" hidden>Выйти из аккаунта</button>
+      </div>
+    </section>
+    <section id="admin-view" class="view secondary-view" hidden>
+      <p class="eyebrow">TL CHESS</p><h1>Панель администратора</h1>
+      <div class="surface"><h2>Проверка партий</h2><p class="muted">Совпадения требуют ручной проверки. Решение сохраняется в Firebase.</p>
+        <button id="refresh-reports" class="secondary">Обновить список</button><div id="report-list" class="rooms"></div>
+      </div>
+      <div class="surface"><h2>Наблюдение</h2><p class="muted">Активные партии других игроков.</p>
+        <button id="refresh-live" class="secondary">Обновить партии</button><div id="live-list" class="rooms"></div>
+      </div>
+      <div class="surface"><h2>Ограничение рейтинга</h2>
+        <form id="restrict-form" class="join-form"><input id="restrict-uid" placeholder="UID игрока" required><button class="secondary danger">Ограничить</button></form>
+        <button id="restore-rated" class="secondary">Восстановить доступ по UID</button>
+        <form id="rating-form" class="join-form"><input id="admin-rating" type="number" min="0" max="4000" value="1500" required aria-label="Новый рейтинг"><button class="secondary">Установить рейтинг по UID</button></form>
+      </div>
+      <div class="surface" id="review-controls" hidden><h2>Решение по партии</h2>
+        <p id="review-info" class="muted"></p><div class="control-grid"><button id="void-game" class="secondary danger">Отменить партию</button><button id="resume-game" class="secondary">Продолжить</button></div>
+        <button id="verify-report" class="secondary">Повторить анализ Stockfish</button><output id="verify-result" class="muted"></output>
+        <button id="restrict-suspect" class="secondary danger">Запретить рейтинг игроку</button>
       </div>
     </section>
     <section id="settings-view" class="view secondary-view" hidden>
       <p class="eyebrow">TL CHESS</p><h1>Настройки</h1>
       <div class="surface"><h2>Фигуры</h2><div class="skin-picker"><label for="piece-skin">Оформление чёрных</label><select id="piece-skin"><option value="blue">Синий Skin 1</option><option value="classic">Классические</option></select><img id="skin-preview" alt="" width="48" height="48"></div></div>
-      <div class="surface"><h2>Приватность</h2><label class="check"><input type="checkbox" id="analytics"> Разрешить анонимную статистику</label><p class="muted">Сервер считает только общие числа событий. Можно отключить в любой момент.</p></div>
+      <div class="surface"><h2>Приватность</h2><label class="check"><input type="checkbox" id="analytics"> Разрешить анонимную статистику</label><p class="muted">Google Analytics включается только после согласия. Можно отключить в любой момент.</p></div>
     </section>
   </main>
   <dialog id="promotion"><h2>Превращение пешки</h2><p class="muted">Выбери фигуру</p><div id="promotion-options"></div><button class="secondary" id="cancel-promotion">Отмена</button></dialog>

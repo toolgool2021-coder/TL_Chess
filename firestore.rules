@@ -1,21 +1,184 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /games/{gameId} {
-      allow read: if request.auth != null &&
-        (resource.data.white == request.auth.uid || resource.data.black == request.auth.uid);
-      allow write: if false;
+    function signed() { return request.auth != null; }
+    function admin() { return signed() && request.auth.uid == 'mCzn10QCDWcelEHGlqoIY5YnTcE2'; }
+    function profile(uid) { return get(/databases/$(database)/documents/profiles/$(uid)).data; }
+    function afterProfile(uid) { return getAfter(/databases/$(database)/documents/profiles/$(uid)).data; }
+    function game(id) { return get(/databases/$(database)/documents/games/$(id)).data; }
+    function afterGame(id) { return getAfter(/databases/$(database)/documents/games/$(id)).data; }
+    function member(g) { return signed() && (g.white == request.auth.uid || g.black == request.auth.uid); }
+    function nameOk(n) { return n is string && n.size() >= 3 && n.size() <= 20; }
+    function modeOk(m) { return m in ['bullet','blitz','rapid','correspondence']; }
+    function base(m) { return m == 'bullet' ? 60000 : m == 'blitz' ? 180000 : m == 'rapid' ? 600000 : 86400000; }
+    function increment(m) { return m == 'blitz' ? 2000 : 0; }
+    function turnUid(g) { return g.turn == 'w' ? g.white : g.black; }
+    function balance(g) { return g.turn == 'w' ? g.whiteMs : g.blackMs; }
+    function expired(g) { return request.time.toMillis() >= g.turnAt.toMillis() + balance(g); }
+    function changed(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function expectedPositive(d) {
+      let i = d > 800 ? 8 : int((d + 50) / 100);
+      return [500,640,760,849,909,949,969,983,990][i];
     }
-    match /leaderboard/{uid} {
-      allow read: if true;
-      allow write: if false;
+    function expected(d) { return d >= 0 ? expectedPositive(d) : 1000 - expectedPositive(-d); }
+    function newRating(old, opponent, score) {
+      let k = old < 700 ? 60 : 30;
+      let result = old + int(math.round(k * (score - expected(old - opponent)) / 1000));
+      return result < 0 ? 0 : result > 4000 ? 4000 : result;
+    }
+    function ratedUpdate(uid) {
+      let p = request.resource.data;
+      let old = resource.data;
+      let g = game(p.lastRatedGame);
+      let n = afterGame(p.lastRatedGame);
+      let isWhite = g.white == uid;
+      let opp = isWhite ? g.black : g.white;
+      let score = n.outcome == 'draw' ? 500 : (n.outcome == 'white') == isWhite ? 1000 : 0;
+      return member(g) && g.status == 'active' && n.status == 'finished' && n.rated == true &&
+        n.outcome in ['white','black','draw'] && uid in [g.white,g.black] &&
+        changed(['rating','games','wins','draws','losses','lastRatedGame']) &&
+        p.lastRatedGame != old.lastRatedGame &&
+        p.rating == newRating(old.rating,profile(opp).rating,score) &&
+        p.games == old.games + 1 &&
+        p.wins == old.wins + (score == 1000 ? 1 : 0) &&
+        p.draws == old.draws + (score == 500 ? 1 : 0) &&
+        p.losses == old.losses + (score == 0 ? 1 : 0);
     }
     match /profiles/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if false;
+      allow read: if signed();
+      allow create: if signed() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['name','rating','games','wins','draws','losses','ratedAllowed','lastRatedGame']) &&
+        nameOk(request.resource.data.name) &&
+        request.resource.data.rating == (admin() ? 1500 : 700) &&
+        request.resource.data.games == 0 && request.resource.data.wins == 0 &&
+        request.resource.data.draws == 0 && request.resource.data.losses == 0 &&
+        request.resource.data.ratedAllowed == true && request.resource.data.lastRatedGame == '';
+      allow update: if admin() ||
+        (signed() && request.auth.uid == uid && changed(['name']) && nameOk(request.resource.data.name)) ||
+        (signed() && ratedUpdate(uid));
+      allow delete: if false;
     }
-    match /{document=**} {
-      allow read, write: if false;
+    function validMove(m) {
+      return m is map && m.keys().hasOnly(['from','to','promotion']) &&
+        m.from is string && m.to is string && m.promotion is string &&
+        m.from.matches('^[a-h][1-8]$') && m.to.matches('^[a-h][1-8]$') &&
+        m.from != m.to && m.promotion in ['', 'q','r','b','n'];
     }
+    function joinGame() {
+      let n = request.resource.data;
+      return signed() && resource.data.status == 'waiting' && resource.data.white != request.auth.uid &&
+        changed(['black','blackName','blackRating','status','readyAt','updatedAt','readyWhite','readyBlack']) &&
+        n.black == request.auth.uid && n.blackName == profile(request.auth.uid).name &&
+        n.blackRating == profile(request.auth.uid).rating &&
+        (!n.rated || profile(request.auth.uid).ratedAllowed == true) &&
+        n.status == 'ready' && n.readyAt == request.time && n.updatedAt == request.time &&
+        n.readyWhite == false && n.readyBlack == false;
+    }
+    function readyGame() {
+      let n = request.resource.data;
+      let w = request.auth.uid == resource.data.white;
+      return member(resource.data) && resource.data.status == 'ready' &&
+        request.time < resource.data.readyAt + duration.value(10,'s') &&
+        changed(['readyWhite','readyBlack','status','turnAt','prevTurnAt','updatedAt']) &&
+        n.readyWhite == (w ? true : resource.data.readyWhite) &&
+        n.readyBlack == (w ? resource.data.readyBlack : true) &&
+        n.status == (n.readyWhite && n.readyBlack ? 'active' : 'ready') &&
+        n.updatedAt == request.time &&
+        (n.status == 'active' ? (n.turnAt == request.time && n.prevTurnAt == request.time) :
+          (n.turnAt == resource.data.turnAt && n.prevTurnAt == resource.data.prevTurnAt));
+    }
+    function moveGame() {
+      let g = resource.data;
+      let n = request.resource.data;
+      let count = g.moves.size();
+      let spent = g.turnAt.toMillis() - g.prevTurnAt.toMillis();
+      let inc = count > 0 ? increment(g.mode) : 0;
+      return signed() && g.status == 'active' && turnUid(g) == request.auth.uid &&
+        count < 600 && !expired(g) &&
+        changed(['moves','turn','whiteMs','blackMs','turnAt','prevTurnAt','updatedAt','drawOffer']) &&
+        n.moves.size() == count + 1 && validMove(n.moves[count]) &&
+        n.moves == g.moves.concat([n.moves[count]]) &&
+        n.turn == (g.turn == 'w' ? 'b' : 'w') &&
+        n.turnAt == request.time && n.prevTurnAt == g.turnAt && n.updatedAt == request.time &&
+        n.drawOffer == '' &&
+        (g.turn == 'w' ?
+          (n.whiteMs == g.whiteMs && n.blackMs == g.blackMs - spent + inc) :
+          (n.blackMs == g.blackMs && n.whiteMs == g.whiteMs - spent + inc));
+    }
+    function finishGame(id) {
+      let g = resource.data;
+      let n = request.resource.data;
+      return member(g) && g.status == 'active' && n.status == 'finished' &&
+        changed(['status','outcome','reason','updatedAt','settled']) &&
+        n.updatedAt == request.time &&
+        ((n.reason == 'resignation' && n.outcome == (request.auth.uid == g.white ? 'black' : 'white')) ||
+         (n.reason == 'timeout' && expired(g) && n.outcome == (g.turn == 'w' ? 'black' : 'white')) ||
+         (n.reason == 'agreement' && g.drawOffer != '' && g.drawOffer != request.auth.uid && n.outcome == 'draw') ||
+         (n.reason == 'claim' && g.claimBy != '' && g.claimBy != request.auth.uid && n.outcome == g.claimOutcome)) &&
+        (g.rated ? (n.settled == true && afterProfile(g.white).lastRatedGame == id &&
+          afterProfile(g.black).lastRatedGame == id) : n.settled == false);
+    }
+    match /games/{id} {
+      allow get: if signed() && (member(resource.data) || resource.data.status == 'waiting' || admin());
+      allow list: if admin() || (signed() && resource.data.status == 'waiting' && resource.data.visibility == 'public');
+      allow create: if signed() && id.matches('^[a-f0-9]{24}$') &&
+        request.resource.data.keys().hasOnly(['white','black','whiteName','blackName','whiteRating','blackRating',
+          'status','visibility','mode','rated','moves','turn','whiteMs','blackMs','turnAt','prevTurnAt',
+          'createdAt','updatedAt','readyAt','readyWhite','readyBlack','drawOffer','claimBy','claimOutcome','outcome','reason','settled']) &&
+        request.resource.data.white == request.auth.uid && request.resource.data.black == null &&
+        request.resource.data.whiteName == profile(request.auth.uid).name && request.resource.data.blackName == '' &&
+        request.resource.data.whiteRating == profile(request.auth.uid).rating && request.resource.data.blackRating == 0 &&
+        request.resource.data.status == 'waiting' && request.resource.data.visibility in ['public','invite'] &&
+        modeOk(request.resource.data.mode) && request.resource.data.rated is bool &&
+        (!request.resource.data.rated || profile(request.auth.uid).ratedAllowed == true) &&
+        request.resource.data.moves.size() == 0 && request.resource.data.turn == 'w' &&
+        request.resource.data.whiteMs == base(request.resource.data.mode) &&
+        request.resource.data.blackMs == base(request.resource.data.mode) &&
+        request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time &&
+        request.resource.data.turnAt == request.time && request.resource.data.prevTurnAt == request.time &&
+        request.resource.data.readyAt == request.time && request.resource.data.readyWhite == false &&
+        request.resource.data.readyBlack == false && request.resource.data.drawOffer == '' &&
+        request.resource.data.claimBy == '' && request.resource.data.claimOutcome == '' &&
+        request.resource.data.outcome == '' && request.resource.data.reason == '' && request.resource.data.settled == false;
+      allow update: if admin() || joinGame() || readyGame() || moveGame() || finishGame(id) ||
+        (member(resource.data) && resource.data.status == 'active' &&
+          request.resource.data.status == 'review' && changed(['status','updatedAt']) &&
+          request.resource.data.updatedAt == request.time &&
+          getAfter(/databases/$(database)/documents/reports/$(id)).data.reporter == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/reports/$(id)).data.gameId == id) ||
+        (member(resource.data) && resource.data.status == 'ready' &&
+          request.resource.data.status == 'cancelled' && request.resource.data.reason == 'start-timeout' &&
+          request.time >= resource.data.readyAt + duration.value(10,'s') &&
+          changed(['status','reason','updatedAt']) && request.resource.data.updatedAt == request.time) ||
+        (signed() && resource.data.status == 'waiting' && resource.data.white == request.auth.uid &&
+          request.resource.data.status == 'cancelled' && request.resource.data.reason == 'cancelled' &&
+          changed(['status','reason','updatedAt']) && request.resource.data.updatedAt == request.time) ||
+        (member(resource.data) && resource.data.status == 'active' && changed(['drawOffer','updatedAt']) &&
+          request.resource.data.updatedAt == request.time &&
+          ((resource.data.drawOffer == '' && request.resource.data.drawOffer == request.auth.uid) ||
+           (resource.data.drawOffer != '' && resource.data.drawOffer != request.auth.uid && request.resource.data.drawOffer == ''))) ||
+        (member(resource.data) && resource.data.status == 'active' && changed(['claimBy','claimOutcome','updatedAt']) &&
+          request.resource.data.updatedAt == request.time && resource.data.claimBy == '' &&
+          request.resource.data.claimBy == request.auth.uid && request.resource.data.claimOutcome in ['white','black','draw']);
+      allow delete: if admin();
+    }
+    match /reports/{id} {
+      allow read, update, delete: if admin();
+      allow create: if signed() &&
+        request.resource.data.keys().hasOnly(['gameId','reporter','suspect','sampleCount','matchCount','evidence','createdAt','status','kind']) &&
+        request.resource.data.gameId == id && request.resource.data.reporter == request.auth.uid &&
+        member(game(request.resource.data.gameId)) &&
+        request.resource.data.suspect in [game(request.resource.data.gameId).white,game(request.resource.data.gameId).black] &&
+        request.resource.data.suspect != request.auth.uid &&
+        game(request.resource.data.gameId).status == 'active' &&
+        afterGame(request.resource.data.gameId).status == 'review' &&
+        request.resource.data.sampleCount in [10,20] &&
+        request.resource.data.matchCount == request.resource.data.sampleCount &&
+        request.resource.data.evidence is list && request.resource.data.evidence.size() == request.resource.data.sampleCount &&
+        game(request.resource.data.gameId).moves.size() >= request.resource.data.sampleCount * 2 &&
+        request.resource.data.kind == 'engine-match' && request.resource.data.status == 'pending' &&
+        request.resource.data.createdAt == request.time;
+    }
+    match /{document=**} { allow read, write: if false; }
   }
 }

@@ -1,13 +1,14 @@
 import { rename, mkdir, cp, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-
-await rename('dist/app.html', 'dist/index.html');
-if (process.argv.includes('--snapshot')) {
-  // Keep a ready-to-serve root for GitHub Pages installations using the main branch.
-  await mkdir('assets', { recursive: true });
-  await cp('dist/assets', 'assets', { recursive: true });
-  const html = (await readFile('dist/index.html', 'utf8'))
-    .replace(/\.\/assets\/icon-[^"']+\.png/g, './image/icon.png');
-  await writeFile('index.html', html);
-  await writeFile('.nojekyll', '');
+await rename('dist/app.html','dist/index.html');
+await mkdir('dist/engine',{recursive:true});
+for(const f of ['stockfish-19-lite-single.js','stockfish-19-lite-single.wasm'])
+  await cp('node_modules/stockfish/bin/'+f,'dist/engine/'+f);
+await cp('node_modules/stockfish/Copying.txt','dist/engine/COPYING.txt');
+await writeFile('dist/engine/SOURCE.txt','Stockfish 19 lite single-threaded, npm stockfish@19.0.2\nhttps://github.com/official-stockfish/Stockfish\nhttps://github.com/nmrugg/stockfish.js\n');
+if(process.argv.includes('--snapshot')) {
+  await mkdir('assets',{recursive:true});
+  await cp('dist/assets','assets',{recursive:true});
+  await cp('dist/engine','engine',{recursive:true});
+  const html=(await readFile('dist/index.html','utf8')).replace(/\.\/assets\/icon-[^"']+\.png/g,'./image/icon.png');
+  await writeFile('index.html',html); await writeFile('.nojekyll','');
 }

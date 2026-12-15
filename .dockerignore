@@ -1,9 +1,0 @@
-node_modules
-functions/node_modules
-dist
-assets
-data
-.git
-.firebase
-*.sqlite*
-.env*
