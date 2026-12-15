@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
-    "test": "node --test functions/test/*.test.cjs"
+    "dev": "vite --host 0.0.0.0 --open /app.html",
+    "build": "vite build && node scripts/finalize-build.mjs",
+    "test": "node --test functions/test/*.test.cjs",
+    "snapshot": "vite build && node scripts/finalize-build.mjs --snapshot"
   },
   "dependencies": {
     "chess.js": "^1.4.0",

@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111714">
+  <meta name="theme-color" content="#141420">
+  <link rel="icon" type="image/png" href="./image/icon.png">
   <title>TL Chess</title>
+  <script type="module" crossorigin src="./assets/app-BM0gJer-.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/app-DDcFb9J2.css">
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -23,7 +26,7 @@
   <header class="topbar">
     <div class="top-inner">
       <a class="brand" href="#play" aria-label="TL Chess, главная">
-        <span class="brand-mark"><svg><use href="#i-rook"/></svg></span>
+        <span class="brand-mark"><img src="./image/icon.png" alt="" width="42" height="42"></span>
         <span>TL <b>Chess</b></span>
       </a>
       <nav class="main-nav" aria-label="Навигация">
@@ -38,7 +41,7 @@
   <main id="app" data-current="play">
     <p id="notice" class="notice" role="status" hidden></p>
     <section id="play-view" class="view">
-      <div class="page-heading"><div><p class="eyebrow">TL CHESS</p><h1>Игровая доска</h1></div><span class="mode-badge" id="mode-badge"><span></span> Тренировка</span></div>
+      <div class="page-heading"><div><p class="eyebrow">ИГРОВАЯ ЗОНА</p><h1>Шахматная доска</h1></div><span class="mode-badge" id="mode-badge"><span></span> Тренировка</span></div>
       <div class="game-layout">
         <div class="board-area">
           <div class="player-bar">
@@ -52,7 +55,7 @@
           </div>
         </div>
         <aside class="game-panel">
-          <div class="panel-head"><div><p class="eyebrow">ПАРТИЯ</p><h2 id="panel-title">Тренировка</h2></div><span class="panel-icon"><svg><use href="#i-board"/></svg></span></div>
+          <div class="panel-head"><div><p class="eyebrow">ЦЕНТР ПАРТИИ</p><h2 id="panel-title">Тренировка</h2></div><span class="panel-icon"><svg><use href="#i-board"/></svg></span></div>
           <div class="panel-tabs" role="tablist">
             <button id="overview-tab" class="active" role="tab" aria-selected="true">Управление</button>
             <button id="moves-tab" role="tab" aria-selected="false">Ходы <span id="move-count">0</span></button>
@@ -97,6 +100,5 @@
     </section>
   </main>
   <dialog id="promotion"><h2>Превращение пешки</h2><p class="muted">Выбери фигуру</p><div id="promotion-options"></div><button class="secondary" id="cancel-promotion">Отмена</button></dialog>
-  <script type="module" src="/src/main.js"></script>
 </body>
 </html>
