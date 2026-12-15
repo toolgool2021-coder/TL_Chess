@@ -2,11 +2,25 @@ import './style.css';
 import { Chess } from 'chess.js';
 import { createChessClient } from './chess-client.js';
 import { firebaseConfig } from './firebase-config.js';
+import { pieceImage, pieceUrl } from './pieces.js';
 
 const client = createChessClient(firebaseConfig);
 const $ = id => document.getElementById(id);
 let user, game, gameId, stopGame, selected, analytics, analyticsModule;
-const pieces = { w:{ k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙' }, b:{ k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟' } };
+let blackSkin = localStorage.getItem('tl-chess-black-skin') === 'classic' ? 'classic' : 'blue';
+$('piece-skin').value = blackSkin;
+function previewSkin() {
+  const img = $('skin-preview');
+  img.src = pieceUrl('n', blackSkin === 'blue' ? 'blue' : 'default');
+  img.classList.toggle('classic-black', blackSkin === 'classic');
+}
+$('piece-skin').onchange = () => {
+  blackSkin = $('piece-skin').value;
+  localStorage.setItem('tl-chess-black-skin', blackSkin);
+  previewSkin();
+  render();
+};
+previewSkin();
 function message(s) { $('status').textContent = s; }
 function error(e) { message(e?.message || 'Ошибка подключения'); }
 async function run(fn) { try { await fn(); } catch(e) { error(e); } }
@@ -26,7 +40,7 @@ function render() {
     const dark = ('abcdefgh'.indexOf(file) + Number(rank)) % 2 === 1;
     btn.className = 'square ' + (dark ? 'dark' : 'light') + (sq === selected ? ' selected' : '') + (targets.includes(sq) ? ' target' : '');
     btn.setAttribute('aria-label', sq + (piece ? ' ' + piece.type : ''));
-    if (piece) { btn.textContent = pieces[piece.color][piece.type]; if (piece.color === 'w') btn.classList.add('white-piece'); }
+    if (piece) btn.append(pieceImage(piece, blackSkin));
     btn.onclick = () => run(async () => {
       if (!myTurn) return;
       if (selected && targets.includes(sq)) {
