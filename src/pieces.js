@@ -4,10 +4,19 @@ const glyphs={
   w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},
   b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}
 };
+export const BUILTIN_SKINS=[
+  {id:'classic',name:'Классика'},
+  {id:'outline',name:'Контур'},
+  {id:'graphite',name:'Графит'},
+  {id:'amethyst',name:'Аметист'}
+];
+export function skinName(id) {
+  return BUILTIN_SKINS.find(s=>s.id===id)?.name || (id==='blue'?'Синий':id.replace(/[_-]/g,' '));
+}
 const sets=import.meta.glob('../image/pieces/*/*/*.{png,webp,svg}',{eager:true,query:'?url',import:'default'});
 const legacy=import.meta.glob('../image/*_{default,Skin_1}.{png,webp,svg}',{eager:true,query:'?url',import:'default'});
 export function availableSkins() {
-  const ids=new Set(['classic']);
+  const ids=new Set(BUILTIN_SKINS.map(s=>s.id));
   for(const path of Object.keys(sets)) {
     const id=path.split('/')[3];
     if(/^[a-z0-9_-]+$/.test(id)) ids.add(id);
@@ -37,15 +46,17 @@ function findImage(type,color,skin) {
 }
 export function pieceImage(piece,selected='classic',ownColor=null) {
   const skin=visibleSkin(piece.color,selected,ownColor);
+  const builtin=BUILTIN_SKINS.some(s=>s.id===skin);
   const art=findImage(piece.type,piece.color,skin) || (skin!=='classic' ? findImage(piece.type,piece.color,'classic') : null);
   if(art) {
     const img=document.createElement('img');
     img.src=art.url;img.alt='';img.draggable=false;
-    img.className='chess-piece'+(art.blackFilter?' classic-black':'');
+    img.className='chess-piece'+(art.blackFilter?' classic-black':'')+(builtin && skin!=='classic'?' art-style-'+skin:'');
     return img;
   }
   const span=document.createElement('span');
-  span.className='chess-piece piece-glyph '+(piece.color==='w'?'glyph-white':'glyph-black');
+  span.className='chess-piece piece-glyph '+(piece.color==='w'?'glyph-white':'glyph-black')+
+    (skin!=='classic' && BUILTIN_SKINS.some(s=>s.id===skin)?' glyph-style-'+skin:'');
   span.textContent=glyphs[piece.color][piece.type]+'\uFE0E';
   span.setAttribute('aria-hidden','true');
   return span;

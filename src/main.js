@@ -8,7 +8,8 @@ import { CLASSIFICATIONS } from './annotations.js';
 import './move-art.js';
 import { normalizeUsername, imageUrl, verifyImage } from './identity.js';
 import { checkedKing, resultFromMoves, resultForPosition } from './game-result.js';
-import { pieceImage, availableSkins } from './pieces.js';
+import { pieceImage, availableSkins, skinName } from './pieces.js';
+import { BOARD_THEMES,boardTheme,applyBoardTheme } from './board-themes.js';
 import { ownPieceColor } from './skin-policy.js';
 
 const $ = id => document.getElementById(id);
@@ -90,21 +91,59 @@ function setView(view, updateHash = true) {
 document.querySelectorAll('[data-view]').forEach(el => el.onclick = () => setView(el.dataset.view));
 document.querySelector('.brand').onclick = e => { e.preventDefault(); setView('play'); };
 window.addEventListener('hashchange', () => setView(location.hash.slice(1), false));
-function previewSkin() {
-  const select=$('piece-skin');
-  select.replaceChildren(...skins.map(id=>{
-    const option=document.createElement('option');
-    option.value=id;option.textContent=({classic:'Классические',blue:'Синий'})[id] || id;
-    return option;
-  }));
-  select.value=mySkin;
-  $('skin-preview').replaceChildren(pieceImage({type:'n',color:'w'},mySkin,'w'));
+let myBoard=boardTheme(localStorage.getItem('tl-chess-board')).id;
+applyBoardTheme(document.querySelector('.board-frame'),myBoard);
+function updateAppearancePreview() {
+  const board=$('appearance-board');
+  applyBoardTheme(board,myBoard);
+  const cells=document.createDocumentFragment();
+  for(const [r,row] of new Chess().board().entries()) for(const [c,piece] of row.entries()) {
+    const cell=document.createElement('div');
+    cell.className='preview-cell '+((r+c)%2?'preview-dark':'preview-light');
+    if(piece) cell.append(pieceImage(piece,mySkin,'w'));
+    cells.append(cell);
+  }
+  board.replaceChildren(cells);
+  $('preview-label').textContent=boardTheme(myBoard).name+' · '+skinName(mySkin);
+  for(const button of $('board-themes').children) button.setAttribute('aria-pressed',String(button.dataset.id===myBoard));
+  for(const button of $('piece-skins').children) button.setAttribute('aria-pressed',String(button.dataset.id===mySkin));
 }
-$('piece-skin').onchange = () => {
-  mySkin=skins.includes($('piece-skin').value)?$('piece-skin').value:'classic';
-  localStorage.setItem('tl-chess-my-skin',mySkin);
-  previewSkin();render();
-};
+function choiceButton(id,name,art) {
+  const button=document.createElement('button');
+  button.type='button';button.className='theme-choice';button.dataset.id=id;
+  const title=document.createElement('span');title.className='choice-title';title.textContent=name;
+  const tick=document.createElement('span');tick.className='choice-tick';tick.textContent='✓';tick.setAttribute('aria-hidden','true');
+  button.append(art,title,tick);
+  return button;
+}
+function setupAppearance() {
+  const boards=$('board-themes'),pieces=$('piece-skins');
+  for(const theme of BOARD_THEMES) {
+    const art=document.createElement('span');art.className='board-swatch';
+    art.style.setProperty('--sw-light',theme.light);art.style.setProperty('--sw-dark',theme.dark);
+    art.setAttribute('aria-hidden','true');
+    const button=choiceButton(theme.id,theme.name,art);
+    button.onclick=()=>{
+      myBoard=theme.id;localStorage.setItem('tl-chess-board',myBoard);
+      applyBoardTheme(document.querySelector('.board-frame'),myBoard);updateAppearancePreview();
+    };
+    boards.append(button);
+  }
+  for(const id of skins) {
+    const art=document.createElement('span');art.className='piece-swatch';art.setAttribute('aria-hidden','true');
+    for(const type of ['r','n','q']) {
+      const sample=document.createElement('span');sample.className='sample-piece';
+      sample.append(pieceImage({type,color:'w'},id,'w'));art.append(sample);
+    }
+    const button=choiceButton(id,skinName(id),art);
+    button.onclick=()=>{
+      mySkin=id;localStorage.setItem('tl-chess-my-skin',mySkin);
+      updateAppearancePreview();render();
+    };
+    pieces.append(button);
+  }
+  updateAppearancePreview();
+}
 function coord(text, cls) {
   const el = document.createElement('span'); el.className = 'coord ' + cls;
   el.textContent = text; el.setAttribute('aria-hidden','true'); return el;
@@ -684,4 +723,4 @@ const inviteId=new URL(location.href).searchParams.get('game');
 if(inviteId && /^[a-f0-9]{24}$/.test(inviteId)) {
   $('game-id').value=inviteId; notice('Код приглашения заполнен. Войди в аккаунт и подключись.');
 }
-previewSkin(); setView(location.hash.slice(1)||'play',false); render();
+setupAppearance(); setView(location.hash.slice(1)||'play',false); render();

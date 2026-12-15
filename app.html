@@ -163,7 +163,19 @@
     </section>
     <section id="settings-view" class="view secondary-view" hidden>
       <p class="eyebrow">TL CHESS</p><h1>Настройки</h1>
-      <div class="surface"><h2>Мои фигуры</h2><div class="skin-picker"><label for="piece-skin">Скин</label><select id="piece-skin"></select><span id="skin-preview" class="skin-preview" aria-hidden="true"></span></div><p class="muted">Скин виден только тебе и применяется к твоим фигурам.</p></div>
+      <div class="surface appearance-panel">
+        <div class="appearance-heading"><div><p class="eyebrow">ПЕРСОНАЛИЗАЦИЯ</p><h2>Внешний вид</h2></div></div>
+        <p class="muted">Предпросмотр обновляется сразу. Выбор сохраняется на этом устройстве.</p>
+        <div class="appearance-preview"><div id="appearance-board" class="appearance-board" aria-hidden="true"></div>
+          <div class="preview-caption"><span class="preview-dot"></span><span id="preview-label"></span></div>
+        </div>
+        <div class="appearance-section"><h3>Цвет доски</h3><p class="muted">Выбери палитру клеток</p>
+          <div id="board-themes" class="theme-gallery" role="group" aria-label="Цвет доски"></div>
+        </div>
+        <div class="appearance-section"><h3>Фигуры</h3><p class="muted">Скин применяется только к твоим фигурам.</p>
+          <div id="piece-skins" class="theme-gallery" role="group" aria-label="Скин фигур"></div>
+        </div>
+      </div>
       <div class="surface"><h2>Приватность</h2><label class="check"><input type="checkbox" id="analytics"> Разрешить анонимную статистику</label><p class="muted">Статистика включается только после согласия. Можно отключить в любой момент.</p></div>
     </section>
   </main>
