@@ -9,6 +9,23 @@ service cloud.firestore {
     function afterGame(id) { return getAfter(/databases/$(database)/documents/games/$(id)).data; }
     function member(g) { return signed() && (g.white == request.auth.uid || g.black == request.auth.uid); }
     function nameOk(n) { return n is string && n.size() >= 3 && n.size() <= 20; }
+    function usernameOk(n) { return n is string && n.matches('^[a-z0-9_]{3,20}$'); }
+    function avatarOk(u) {
+      return u is string && (u == '' || (u.size() <= 1000 &&
+        u.matches('^https://[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+([/?#][^ ]*)?$')));
+    }
+    function handleAfter(n,uid) {
+      return usernameOk(n) && getAfter(/databases/$(database)/documents/handles/$(n)).data.uid == uid;
+    }
+    function ownProfileEdit(uid) {
+      let n=request.resource.data;
+      let old=resource.data.get('username','');
+      let next=n.get('username','');
+      return signed() && request.auth.uid == uid && changed(['name','username','avatarUrl']) &&
+        nameOk(n.name) && avatarOk(n.get('avatarUrl','')) &&
+        (next == '' ? old == '' : handleAfter(next,uid)) &&
+        (old == '' || old == next || !existsAfter(/databases/$(database)/documents/handles/$(old)));
+    }
     function modeOk(m) { return m in ['bullet','blitz','rapid','correspondence']; }
     function base(m) { return m == 'bullet' ? 60000 : m == 'blitz' ? 180000 : m == 'rapid' ? 600000 : 86400000; }
     function increment(m) { return m == 'blitz' ? 2000 : 0; }
@@ -54,9 +71,19 @@ service cloud.firestore {
         request.resource.data.draws == 0 && request.resource.data.losses == 0 &&
         request.resource.data.ratedAllowed == true && request.resource.data.lastRatedGame == '';
       allow update: if admin() ||
-        (signed() && request.auth.uid == uid && changed(['name']) && nameOk(request.resource.data.name)) ||
+        ownProfileEdit(uid) ||
         (signed() && ratedUpdate(uid));
       allow delete: if false;
+    }
+    match /handles/{handle} {
+      allow get: if signed();
+      allow list: if false;
+      allow create: if signed() && usernameOk(handle) &&
+        request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid &&
+        afterProfile(request.auth.uid).get('username','') == handle;
+      allow update: if false;
+      allow delete: if signed() && resource.data.uid == request.auth.uid &&
+        afterProfile(request.auth.uid).get('username','') != handle;
     }
     function validMove(m) {
       return m is map && m.keys().hasOnly(['from','to','promotion']) &&
