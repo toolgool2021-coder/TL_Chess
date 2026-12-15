@@ -2,41 +2,101 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14171e">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111714">
   <title>TL Chess</title>
 </head>
 <body>
-  <main>
-    <header><h1>TL Chess</h1><span id="connection">Подключение</span></header>
-    <section class="panel">
-      <h2>Профиль</h2>
-      <form id="profile-form"><input id="name" minlength="3" maxlength="20" placeholder="Имя"><button>Сохранить</button></form>
-      <p id="stats"></p>
-    </section>
-    <section class="panel">
-      <h2>Онлайн партия</h2>
-      <div class="actions"><button id="create">Создать по ссылке</button><button id="public">Создать открытую</button><button id="lobby">Обновить комнаты</button></div>
-      <form id="join-form"><input id="game-id" placeholder="Код партии" required pattern="[a-f0-9]{24}"><button>Войти</button></form>
-      <div id="rooms"></div>
-      <p id="invite"></p>
-    </section>
-    <section class="panel game">
-      <h2 id="game-title">Доска</h2>
-      <div class="skin-picker">
-        <label for="piece-skin">Фигуры чёрных</label>
-        <select id="piece-skin"><option value="blue">Синий Skin 1</option><option value="classic">Классические</option></select>
-        <img id="skin-preview" alt="" width="44" height="44">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="i-rook" viewBox="0 0 24 24"><path d="M5 3h3v3h2V3h4v3h2V3h3v6l-3 2 1 7H7l1-7-3-2zM6 18h12v3H6z"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4M12 14v5m-4 2h8m-6-2h4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a7 7 0 0 1 7-6h2a7 7 0 0 1 7 6v2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="currentColor"/><circle cx="15" cy="17" r="3" fill="currentColor"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 8h15l-4-4m4 4-4 4M20 16H5l4-4m-4 4 4 4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m9 15 6-6m-8 3-2 2a4 4 0 0 0 6 6l3-3m-4-10 3-3a4 4 0 0 1 6 6l-2 2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 14-3l1 1M4 17l1 1a8 8 0 0 0 14-3"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="#play" aria-label="TL Chess, главная">
+        <span class="brand-mark"><svg><use href="#i-rook"/></svg></span>
+        <span>TL <b>Chess</b></span>
+      </a>
+      <nav class="main-nav" aria-label="Навигация">
+        <button data-view="play" class="nav-item active"><svg><use href="#i-board"/></svg><span>Играть</span></button>
+        <button data-view="leaders" class="nav-item"><svg><use href="#i-trophy"/></svg><span>Рейтинг</span></button>
+        <button data-view="profile" class="nav-item"><svg><use href="#i-user"/></svg><span>Профиль</span></button>
+        <button data-view="settings" class="nav-item"><svg><use href="#i-settings"/></svg><span>Настройки</span></button>
+      </nav>
+      <div class="connection"><span class="connection-dot" id="connection-dot"></span><span id="connection">Локальный режим</span></div>
+    </div>
+  </header>
+  <main id="app" data-current="play">
+    <p id="notice" class="notice" role="status" hidden></p>
+    <section id="play-view" class="view">
+      <div class="page-heading"><div><p class="eyebrow">TL CHESS</p><h1>Игровая доска</h1></div><span class="mode-badge" id="mode-badge"><span></span> Тренировка</span></div>
+      <div class="game-layout">
+        <div class="board-area">
+          <div class="player-bar">
+            <div class="player"><span class="avatar avatar-dark"><svg><use href="#i-user"/></svg></span><div><strong id="top-name">Чёрные</strong><small id="top-role">Локальная игра</small></div></div>
+            <div class="time" id="top-time" hidden></div>
+          </div>
+          <div class="board-frame"><div id="board" class="board" aria-label="Шахматная доска"></div></div>
+          <div class="player-bar">
+            <div class="player"><span class="avatar avatar-light"><svg><use href="#i-user"/></svg></span><div><strong id="bottom-name">Белые</strong><small id="bottom-role">Локальная игра</small></div></div>
+            <div class="time" id="bottom-time" hidden></div>
+          </div>
+        </div>
+        <aside class="game-panel">
+          <div class="panel-head"><div><p class="eyebrow">ПАРТИЯ</p><h2 id="panel-title">Тренировка</h2></div><span class="panel-icon"><svg><use href="#i-board"/></svg></span></div>
+          <div class="panel-tabs" role="tablist">
+            <button id="overview-tab" class="active" role="tab" aria-selected="true">Управление</button>
+            <button id="moves-tab" role="tab" aria-selected="false">Ходы <span id="move-count">0</span></button>
+          </div>
+          <div id="overview-content" class="tab-content">
+            <div class="turn-card"><span class="turn-indicator" id="turn-indicator"></span><div><strong id="status">Ход белых</strong><small id="status-detail">Выбери фигуру на доске</small></div></div>
+            <div class="control-grid">
+              <button id="flip" class="secondary"><svg><use href="#i-flip"/></svg>Повернуть</button>
+              <button id="reset" class="secondary"><svg><use href="#i-refresh"/></svg>Начать заново</button>
+            </div>
+            <button id="local-mode" class="secondary" hidden>Локальная доска</button>
+            <button id="resume" class="secondary" hidden>Вернуться к партии</button>
+            <button id="resign" class="secondary danger" hidden><svg><use href="#i-flag"/></svg>Сдаться</button>
+            <div class="divider"></div>
+            <p class="eyebrow">ОНЛАЙН</p>
+            <h3>Играть с соперником</h3>
+            <p class="muted">Создай комнату или подключись по коду партии.</p>
+            <button class="primary" id="create"><svg><use href="#i-link"/></svg>Создать комнату</button>
+            <form id="join-form" class="join-form"><input id="game-id" placeholder="Код партии" required maxlength="24" pattern="[a-f0-9]{24}" aria-label="Код партии"><button class="secondary">Войти</button></form>
+            <div class="control-grid"><button id="public" class="secondary">Открытая комната</button><button id="lobby" class="secondary">Найти игру</button></div>
+            <div id="rooms" class="rooms"></div>
+            <div id="invite" class="invite" hidden></div>
+          </div>
+          <div id="moves-content" class="tab-content" hidden><div id="move-list" class="move-list"></div></div>
+        </aside>
       </div>
-      <p id="clock"></p>
-      <div id="board" aria-label="Шахматная доска"></div>
-      <button id="resign" disabled>Сдаться</button>
-      <p id="status" role="status"></p>
     </section>
-    <section class="panel"><h2>Рейтинг</h2><ol id="leaders"></ol></section>
-    <section class="panel"><label><input type="checkbox" id="analytics"> Разрешить аналитику Google Analytics</label>
-      <p>Сбор включается только после согласия. Можно отключить в любой момент.</p></section>
+    <section id="leaders-view" class="view secondary-view" hidden>
+      <p class="eyebrow">TL CHESS</p><h1>Рейтинг</h1>
+      <div class="surface"><h2>Таблица игроков</h2><p id="leader-empty" class="muted">Рейтинг появится после онлайн партий.</p><ol id="leaders" class="leaders"></ol></div>
+    </section>
+    <section id="profile-view" class="view secondary-view" hidden>
+      <p class="eyebrow">TL CHESS</p><h1>Профиль</h1>
+      <div class="surface"><h2>Игрок</h2><p id="stats" class="muted">Для рейтинга подключись к онлайн игре.</p>
+        <form id="profile-form" class="join-form"><input id="name" minlength="3" maxlength="20" placeholder="Имя игрока" aria-label="Имя игрока"><button class="primary">Сохранить</button></form>
+      </div>
+    </section>
+    <section id="settings-view" class="view secondary-view" hidden>
+      <p class="eyebrow">TL CHESS</p><h1>Настройки</h1>
+      <div class="surface"><h2>Фигуры</h2><div class="skin-picker"><label for="piece-skin">Оформление чёрных</label><select id="piece-skin"><option value="blue">Синий Skin 1</option><option value="classic">Классические</option></select><img id="skin-preview" alt="" width="48" height="48"></div></div>
+      <div class="surface"><h2>Приватность</h2><label class="check"><input type="checkbox" id="analytics"> Разрешить аналитику Google</label><p class="muted">Сбор включается после согласия. Его можно отключить в любой момент.</p></div>
+    </section>
   </main>
+  <dialog id="promotion"><h2>Превращение пешки</h2><p class="muted">Выбери фигуру</p><div id="promotion-options"></div><button class="secondary" id="cancel-promotion">Отмена</button></dialog>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

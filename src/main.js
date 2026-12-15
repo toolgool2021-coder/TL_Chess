@@ -4,137 +4,313 @@ import { createChessClient } from './chess-client.js';
 import { firebaseConfig } from './firebase-config.js';
 import { pieceImage, pieceUrl } from './pieces.js';
 
-const client = createChessClient(firebaseConfig);
 const $ = id => document.getElementById(id);
-let user, game, gameId, stopGame, selected, analytics, analyticsModule;
+const client = createChessClient(firebaseConfig);
+let local = new Chess(), user = null, game = null, gameId = null, unsubscribe;
+let selected = null, flipped = false, busy = false, analytics, analyticsModule;
 let blackSkin = localStorage.getItem('tl-chess-black-skin') === 'classic' ? 'classic' : 'blue';
-$('piece-skin').value = blackSkin;
+let currentView = 'play', panelTab = 'overview';
+const sideName = c => c === 'w' ? 'Белые' : 'Чёрные';
+const online = () => !!game;
+const position = () => game ? new Chess(game.fen) : local;
+const icon = name => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS(svg.namespaceURI, 'use');
+  use.setAttribute('href', '#i-' + name); svg.append(use); return svg;
+};
+function notice(text = '') {
+  $('notice').textContent = text;
+  $('notice').hidden = !text;
+}
+function friendlyError(e) {
+  const code = e?.code || '';
+  if (code.includes('admin-restricted') || code.includes('operation-not-allowed'))
+    return 'Гостевой вход Firebase пока выключен. Локальная тренировка доступна.';
+  if (code.includes('permission-denied')) return 'Нет доступа к партии. Проверь аккаунт и код.';
+  if (code.includes('network') || code.includes('unavailable') || code.includes('internal'))
+    return 'Сервер недоступен. Проверь подключение и настройки Firebase.';
+  if (code.includes('not-found')) return 'Партия или серверная функция не найдена.';
+  if (code.includes('/')) return 'Не удалось подключиться к онлайн сервису. Попробуй позже.';
+  return e?.message || 'Не удалось выполнить действие.';
+}
+function report(e) { notice(friendlyError(e)); }
+async function run(fn) {
+  try { await fn(); } catch (e) { report(e); }
+}
+function log(name) { if (analytics && analyticsModule) analyticsModule.logEvent(analytics, name); }
+function setView(view, updateHash = true) {
+  if (!['play','leaders','profile','settings'].includes(view)) view = 'play';
+  const changed = currentView !== view;
+  currentView = view;
+  if (changed) window.scrollTo(0, 0);
+  document.querySelectorAll('.view').forEach(el => { el.hidden = el.id !== view + '-view'; });
+  document.querySelectorAll('[data-view]').forEach(el => {
+    const active = el.dataset.view === view;
+    el.classList.toggle('active', active);
+    if (active) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
+  });
+  if (updateHash && location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
+}
+document.querySelectorAll('[data-view]').forEach(el => el.onclick = () => setView(el.dataset.view));
+document.querySelector('.brand').onclick = e => { e.preventDefault(); setView('play'); };
+window.addEventListener('hashchange', () => setView(location.hash.slice(1), false));
+function setPanel(tab) {
+  panelTab = tab;
+  for (const key of ['overview','moves']) {
+    const active = key === tab;
+    $(key + '-tab').classList.toggle('active', active);
+    $(key + '-tab').setAttribute('aria-selected', String(active));
+    $(key + '-content').hidden = !active;
+  }
+}
+$('overview-tab').onclick = () => setPanel('overview');
+$('moves-tab').onclick = () => setPanel('moves');
 function previewSkin() {
-  const img = $('skin-preview');
-  img.src = pieceUrl('n', blackSkin === 'blue' ? 'blue' : 'default');
-  img.classList.toggle('classic-black', blackSkin === 'classic');
+  $('piece-skin').value = blackSkin;
+  $('skin-preview').src = pieceUrl('n', blackSkin === 'blue' ? 'blue' : 'default');
+  $('skin-preview').classList.toggle('classic-black', blackSkin === 'classic');
 }
 $('piece-skin').onchange = () => {
   blackSkin = $('piece-skin').value;
   localStorage.setItem('tl-chess-black-skin', blackSkin);
-  previewSkin();
-  render();
+  previewSkin(); render();
 };
-previewSkin();
-function message(s) { $('status').textContent = s; }
-function error(e) { message(e?.message || 'Ошибка подключения'); }
-async function run(fn) { try { await fn(); } catch(e) { error(e); } }
-function event(name) { if (analytics && analyticsModule) analyticsModule.logEvent(analytics, name); }
-function position() { return game ? new Chess(game.fen) : new Chess(); }
+function coord(text, cls) {
+  const el = document.createElement('span'); el.className = 'coord ' + cls;
+  el.textContent = text; el.setAttribute('aria-hidden','true'); return el;
+}
 function render() {
   const chess = position(), board = $('board');
-  board.replaceChildren();
-  const flipped = game?.black === user?.uid;
   const files = flipped ? 'hgfedcba' : 'abcdefgh';
   const ranks = flipped ? '12345678' : '87654321';
-  const myTurn = game?.status === 'active' && game[chess.turn() === 'w' ? 'white' : 'black'] === user?.uid;
-  const targets = selected && myTurn ? chess.moves({ square:selected, verbose:true }).map(m => m.to) : [];
-  for (const rank of ranks) for (const file of files) {
+  const myTurn = !game ? !chess.isGameOver() : (game.status === 'active' && game[chess.turn() === 'w' ? 'white' : 'black'] === user?.uid);
+  const legal = selected && myTurn ? chess.moves({ square:selected, verbose:true }) : [];
+  const last = game ? game.moves.at(-1) : local.history({ verbose:true }).at(-1);
+  const focusedSquare = document.activeElement?.dataset?.square;
+  const squares = document.createDocumentFragment();
+  for (const [ri, rank] of [...ranks].entries()) for (const [fi, file] of [...files].entries()) {
     const sq = file + rank, piece = chess.get(sq);
     const btn = document.createElement('button');
     const dark = ('abcdefgh'.indexOf(file) + Number(rank)) % 2 === 1;
-    btn.className = 'square ' + (dark ? 'dark' : 'light') + (sq === selected ? ' selected' : '') + (targets.includes(sq) ? ' target' : '');
-    btn.setAttribute('aria-label', sq + (piece ? ' ' + piece.type : ''));
+    const target = legal.find(m => m.to === sq);
+    btn.className = 'square ' + (dark ? 'dark' : 'light') +
+      (selected === sq ? ' selected' : '') + (last && (last.from === sq || last.to === sq) ? ' last' : '') +
+      (target ? ' target' : '') + (target?.captured ? ' capture' : '');
+    btn.setAttribute('aria-label', sq + (piece ? ' ' + sideName(piece.color) + ' ' + piece.type : ''));
+    btn.setAttribute('aria-pressed', String(selected === sq));
+    btn.dataset.square = sq;
+    btn.onkeydown = e => {
+      const delta = { ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1] }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      const x = fi + delta[0], y = ri + delta[1];
+      if (x >= 0 && x < 8 && y >= 0 && y < 8) board.children[y * 8 + x]?.focus();
+    };
     if (piece) btn.append(pieceImage(piece, blackSkin));
-    btn.onclick = () => run(async () => {
-      if (!myTurn) return;
-      if (selected && targets.includes(sq)) {
-        const candidates = chess.moves({ square:selected, verbose:true }).filter(m => m.to === sq);
-        let promotion;
-        if (candidates.some(m => m.promotion)) {
-          promotion = window.prompt('Превращение: q, r, b или n', 'q')?.toLowerCase();
-          if (!['q','r','b','n'].includes(promotion)) return;
-        }
-        const move = { from:selected, to:sq, ...(promotion ? { promotion } : {}) };
-        selected = null;
-        await client.request('move', { id:gameId, move });
-      } else { selected = piece?.color === chess.turn() ? sq : null; render(); }
-    });
-    board.append(btn);
+    if (fi === 0) btn.append(coord(rank, 'rank'));
+    if (ri === 7) btn.append(coord(file, 'file'));
+    btn.onclick = () => run(() => selectSquare(sq, piece, target, myTurn));
+    squares.append(btn);
   }
-  $('resign').disabled = game?.status !== 'active';
-  $('game-title').textContent = game ? 'Партия ' + gameId.slice(0, 8) : 'Доска';
-  if (game) message(game.status === 'waiting' ? 'Ожидание соперника' : game.status === 'finished'
-    ? 'Партия завершена: ' + game.outcome + ' · ' + game.reason : myTurn ? 'Твой ход' : 'Ход соперника');
-  updateClock();
+  board.replaceChildren(squares);
+  if (focusedSquare) board.querySelector('[data-square="' + focusedSquare + '"]')?.focus({ preventScroll:true });
+  const turn = chess.turn();
+  const finished = game ? game.status === 'finished' : chess.isGameOver();
+  const waiting = game?.status === 'waiting';
+  $('mode-badge').lastChild.textContent = game ? ' Онлайн' : ' Тренировка';
+  $('panel-title').textContent = game ? 'Онлайн партия' : 'Тренировка';
+  $('top-name').textContent = sideName(flipped ? 'w' : 'b');
+  $('bottom-name').textContent = sideName(flipped ? 'b' : 'w');
+  for (const [slot, color] of [['top', flipped ? 'w' : 'b'], ['bottom', flipped ? 'b' : 'w']]) {
+    $(slot + '-role').textContent = game ? (game[color === 'w' ? 'white' : 'black'] === user?.uid ? 'Ты' : 'Соперник') : 'Локальная игра';
+    $(slot + '-time').hidden = !game;
+  }
+  $('status').textContent = waiting ? 'Ожидание соперника' : finished ? 'Партия завершена' : 'Ход ' + (turn === 'w' ? 'белых' : 'чёрных');
+  $('status-detail').textContent = waiting ? 'Отправь ссылку сопернику' : finished
+    ? (game ? (game.outcome === 'draw' ? 'Ничья' : game.outcome === 'white' ? 'Победили белые' : 'Победили чёрные') : localResult(chess))
+    : chess.isCheck() ? 'Шах' : game && !myTurn ? 'Ход соперника' : selected ? 'Выбери поле для хода' : 'Выбери фигуру на доске';
+  $('turn-indicator').classList.toggle('black', turn === 'b');
+  $('resign').hidden = !game || game.status !== 'active';
+  $('reset').hidden = !!game;
+  $('local-mode').hidden = !game;
+  $('resume').hidden = !!game || !localStorage.getItem('tl-chess-last-game');
+  updateClocks();
+  renderMoves();
 }
-function updateClock() {
-  if (!game) { $('clock').textContent = ''; return; }
+function localResult(chess) {
+  if (chess.isCheckmate()) return 'Мат';
+  return 'Ничья';
+}
+function choosePromotion(color) {
+  const dialog = $('promotion'), options = $('promotion-options');
+  options.replaceChildren();
+  return new Promise(resolve => {
+    let choice = null;
+    for (const type of ['q','r','b','n']) {
+      const btn = document.createElement('button');
+      btn.setAttribute('aria-label', ({q:'Ферзь',r:'Ладья',b:'Слон',n:'Конь'})[type]);
+      btn.append(pieceImage({ color, type }, blackSkin));
+      btn.onclick = () => { choice = type; dialog.close(); };
+      options.append(btn);
+    }
+    $('cancel-promotion').onclick = () => dialog.close();
+    dialog.addEventListener('close', () => resolve(choice), { once:true });
+    dialog.showModal();
+  });
+}
+async function selectSquare(sq, piece, target, myTurn) {
+  if (!myTurn || busy) return;
+  const chess = position();
+  if (selected && target) {
+    const from = selected;
+    let promotion;
+    if (target.promotion) {
+      promotion = await choosePromotion(chess.turn());
+      if (!promotion) return;
+    }
+    const move = { from, to:sq, ...(promotion ? { promotion } : {}) };
+    selected = null;
+    if (game) {
+      busy = true;
+      try { await client.request('move', { id:gameId, move }); notice(); }
+      finally { busy = false; }
+    } else { local.move(move); render(); }
+  } else {
+    selected = piece?.color === chess.turn() ? sq : null;
+    render();
+  }
+}
+function renderMoves() {
+  const moves = game ? game.san : local.history();
+  $('move-count').textContent = moves.length;
+  const list = $('move-list'); list.replaceChildren();
+  if (!moves.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Ходы появятся после первого хода.'; list.append(p); }
+  for (let i = 0; i < moves.length; i += 2) {
+    const row = document.createElement('div'); row.className = 'move-row';
+    for (const value of [String(i / 2 + 1) + '.', moves[i], moves[i+1] || '']) {
+      const span = document.createElement('span'); span.textContent = value; row.append(span);
+    }
+    list.append(row);
+  }
+  if (panelTab === 'moves') list.scrollTop = list.scrollHeight;
+}
+function updateClocks() {
+  if (!game) return;
   const remaining = { ...game.remaining };
-  if (game.status === 'active') {
-    const side = game.turn === 'w' ? 'white' : 'black';
-    remaining[side] = Math.max(0, remaining[side] - Math.max(0, Date.now() - game.lastMoveAt));
-  }
+  const turn = game.turn === 'w' ? 'white' : 'black';
+  if (game.status === 'active') remaining[turn] = Math.max(0, remaining[turn] - Math.max(0, Date.now() - game.lastMoveAt));
   const fmt = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2,'0'); };
-  $('clock').textContent = 'Белые ' + fmt(remaining.white) + ' · Чёрные ' + fmt(remaining.black);
-}
-setInterval(updateClock, 500);
-function watch(id) {
-  if (stopGame) stopGame();
-  gameId = id; game = null; selected = null;
-  $('game-id').value = id;
-  stopGame = client.watchGame(id, g => { game = g; selected = null; render(); }, error);
-}
-async function profile(name) {
-  const p = await client.request('profile', name ? { name } : {});
-  $('name').value = p.name;
-  $('stats').textContent = 'Рейтинг ' + p.rating + ' · партий ' + p.games + ' · побед ' + p.wins + ' · ничьих ' + p.draws;
-}
-async function create(isPublic) {
-  const { id } = await client.request('create', { public:isPublic });
-  const url = new URL(location.href); url.search = ''; url.searchParams.set('game', id);
-  const a = document.createElement('a'); a.href = url.href; a.textContent = 'Ссылка на партию';
-  $('invite').replaceChildren(a, document.createTextNode(' · ' + id));
-  watch(id); event('game_created');
-}
-$('create').onclick = () => run(() => create(false));
-$('public').onclick = () => run(() => create(true));
-$('join-form').onsubmit = e => { e.preventDefault(); run(async () => {
-  const id = $('game-id').value.trim(); await client.request('join', { id }); watch(id); event('game_joined');
-}); };
-$('profile-form').onsubmit = e => { e.preventDefault(); run(() => profile($('name').value.trim())); };
-$('lobby').onclick = () => run(async () => {
-  const rooms = await client.request('lobby'); $('rooms').replaceChildren();
-  if (!rooms.length) $('rooms').textContent = 'Нет открытых комнат';
-  for (const room of rooms) {
-    const b = document.createElement('button'); b.textContent = 'Войти ' + room.id.slice(0,8);
-    b.onclick = () => run(async () => { await client.request('join', { id:room.id }); watch(room.id); }); $('rooms').append(b);
+  for (const [slot, side] of [['top',flipped ? 'white' : 'black'],['bottom',flipped ? 'black' : 'white']]) {
+    $(slot + '-time').textContent = fmt(remaining[side]);
+    $(slot + '-time').classList.toggle('running', game.status === 'active' && side === turn);
   }
-});
-$('resign').onclick = () => run(async () => {
-  if (window.confirm('Сдаться?')) await client.request('resign', { id:gameId });
-});
+}
+setInterval(updateClocks, 500);
 setInterval(() => {
   if (game?.status === 'active') {
     const side = game.turn === 'w' ? 'white' : 'black';
-    if (Date.now() - game.lastMoveAt >= game.remaining[side])
-      client.request('timeout', { id:gameId }).catch(() => {});
+    if (Date.now() - game.lastMoveAt >= game.remaining[side]) client.request('timeout', { id:gameId }).catch(() => {});
   }
 }, 5000);
+$('local-mode').onclick = () => {
+  if (unsubscribe) unsubscribe();
+  unsubscribe = null; game = null; gameId = null; flipped = false; selected = null;
+  notice(); render();
+};
+$('resume').onclick = () => onlineAction(async () => {
+  const id = localStorage.getItem('tl-chess-last-game');
+  const g = await client.request('get', { id }); watch(id, g);
+});
+$('flip').onclick = () => { flipped = !flipped; selected = null; render(); };
+$('reset').onclick = () => {
+  if (local.history().length && !confirm('Начать тренировку заново?')) return;
+  local = new Chess(); selected = null; notice(); render();
+};
+async function ensureUser() {
+  user = await client.signIn();
+  $('connection').textContent = 'Онлайн';
+  $('connection-dot').classList.add('online');
+  return user;
+}
+async function onlineAction(fn) {
+  notice();
+  try { await ensureUser(); await fn(); }
+  catch (e) { $('connection').textContent = 'Локальный режим'; report(e); }
+}
+function watch(id, initialGame = null) {
+  if (unsubscribe) unsubscribe();
+  gameId = id; game = initialGame; selected = null;
+  flipped = !!user && initialGame?.black === user.uid;
+  localStorage.setItem('tl-chess-last-game', id);
+  $('game-id').value = id;
+  if (game) render();
+  unsubscribe = client.watchGame(id, g => {
+    if (!g) { notice('Партия не найдена.'); return; }
+    const first = !game; game = g; selected = null;
+    if (first) flipped = !!user && g.black === user.uid;
+    render();
+  }, report);
+  setView('play'); setPanel('overview');
+}
+async function createRoom(isPublic) {
+  const { id } = await client.request('create', { public:isPublic });
+  const g = await client.request('get', { id });
+  watch(id, g);
+  const url = new URL(location.href); url.hash = ''; url.search = ''; url.searchParams.set('game', id);
+  const link = document.createElement('a'); link.href = url.href; link.textContent = 'Ссылка на партию';
+  $('invite').replaceChildren(link, document.createTextNode(' · ' + id));
+  $('invite').hidden = false; log('game_created');
+}
+$('create').onclick = () => onlineAction(() => createRoom(false));
+$('public').onclick = () => onlineAction(() => createRoom(true));
+async function join(id) {
+  await client.request('join', { id });
+  const g = await client.request('get', { id });
+  watch(id, g); notice(); log('game_joined');
+}
+$('join-form').onsubmit = e => { e.preventDefault(); onlineAction(() => join($('game-id').value.trim())); };
+$('lobby').onclick = () => onlineAction(async () => {
+  const rooms = await client.request('lobby'); $('rooms').replaceChildren();
+  if (!rooms.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Открытых комнат пока нет.'; $('rooms').append(p); }
+  for (const room of rooms) {
+    const b = document.createElement('button'); b.className = 'secondary'; b.textContent = 'Войти · ' + room.id.slice(0,8);
+    b.onclick = () => onlineAction(() => join(room.id)); $('rooms').append(b);
+  }
+});
+$('resign').onclick = () => run(async () => {
+  if (gameId && confirm('Сдаться в этой партии?')) await client.request('resign', { id:gameId });
+});
+$('profile-form').onsubmit = e => {
+  e.preventDefault();
+  onlineAction(async () => {
+    const p = await client.request('profile', { name:$('name').value.trim() });
+    $('stats').textContent = 'Рейтинг ' + p.rating + ' · партий ' + p.games + ' · побед ' + p.wins;
+  });
+};
+client.watchLeaderboard(rows => {
+  $('leader-empty').hidden = rows.length > 0;
+  $('leaders').replaceChildren(...rows.map(p => {
+    const li = document.createElement('li'), name = document.createElement('span'), rating = document.createElement('b');
+    name.textContent = p.name; rating.textContent = p.rating; li.append(name, rating); return li;
+  }));
+}, () => { $('leader-empty').textContent = 'Рейтинг станет доступен после подключения сервера.'; });
 $('analytics').onchange = () => run(async () => {
   const enabled = $('analytics').checked;
   localStorage.setItem('tl-analytics-consent', enabled ? 'yes' : 'no');
   if (enabled) {
     analyticsModule = await import('firebase/analytics');
-    if (!await analyticsModule.isSupported()) { message('Аналитика недоступна в браузере'); return; }
+    if (!await analyticsModule.isSupported()) { notice('Аналитика недоступна в этом браузере.'); return; }
     const { getApp } = await import('firebase/app');
     analytics = analyticsModule.getAnalytics(getApp('tl-chess-client'));
     analyticsModule.setAnalyticsCollectionEnabled(analytics, true);
   } else if (analytics) analyticsModule.setAnalyticsCollectionEnabled(analytics, false);
 });
-render();
-run(async () => {
-  user = await client.signIn(); $('connection').textContent = 'Подключено';
-  await profile();
-  client.watchLeaderboard(rows => {
-    $('leaders').replaceChildren(...rows.map(p => { const li = document.createElement('li'); li.textContent = p.name + ' · ' + p.rating; return li; }));
-  }, error);
-  const id = new URL(location.href).searchParams.get('game');
-  if (id && /^[a-f0-9]{24}$/.test(id)) $('game-id').value = id;
-  if (localStorage.getItem('tl-analytics-consent') === 'yes') { $('analytics').checked = true; $('analytics').onchange(); }
-});
+const inviteId = new URL(location.href).searchParams.get('game');
+if (inviteId && /^[a-f0-9]{24}$/.test(inviteId)) {
+  $('game-id').value = inviteId;
+  notice('Код приглашения заполнен. Нажми «Войти», чтобы подключиться.');
+}
+previewSkin(); setPanel('overview'); setView(location.hash.slice(1) || 'play', false); render();
+if (localStorage.getItem('tl-analytics-consent') === 'yes') {
+  $('analytics').checked = true; $('analytics').onchange();
+}
