@@ -7,6 +7,7 @@ import { getAnalytics, isSupported, setAnalyticsCollectionEnabled, logEvent } fr
 import { Chess } from 'chess.js';
 import { firebaseConfig } from './firebase-config.js';
 import { MODES, ratingAfter } from './rating.js';
+import { resultFromMoves, resultForPosition } from './game-result.js';
 
 export const ADMIN_UID = 'mCzn10QCDWcelEHGlqoIY5YnTcE2';
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
@@ -30,7 +31,7 @@ function decoded(id,g) {
     const previous = g.turn === 'w' ? 'black' : 'white';
     remaining[previous] = Math.max(0,remaining[previous]-elapsed+inc);
   }
-  return {...g,id,fen:chess.fen(),san,remaining,lastMoveAt:ms(g.turnAt),readyAtMs:ms(g.readyAt)};
+  return {...g,id,fen:chess.fen(),san,result:resultForPosition(chess),remaining,lastMoveAt:ms(g.turnAt),readyAtMs:ms(g.readyAt)};
 }
 function initialProfile(uid) {
   return {name:'Игрок '+uid.slice(0,6),rating:uid===ADMIN_UID?1500:700,games:0,wins:0,draws:0,losses:0,ratedAllowed:true,lastRatedGame:''};
@@ -143,12 +144,20 @@ export function createChessClient() {
       if(action==='offer_draw' || action==='decline_draw') {
         update({drawOffer:action==='offer_draw'?uid:''}); return;
       }
-      if(action==='claim') { update({claimBy:uid,claimOutcome:d.outcome}); return; }
+      if(action==='claim') {
+        const result=resultFromMoves(g.moves);
+        if(g.status!=='active' || (g.white!==uid && g.black!==uid) || !result || g.claimBy) return;
+        update({claimBy:uid,claimOutcome:result.outcome}); return;
+      }
       let outcome,reason;
       if(action==='resign') { outcome=white?'black':'white'; reason='resignation'; }
       else if(action==='timeout') { outcome=g.turn==='w'?'black':'white'; reason='timeout'; }
       else if(action==='accept_draw') { outcome='draw'; reason='agreement'; }
-      else if(action==='accept_claim') { outcome=g.claimOutcome; reason='claim'; }
+      else if(action==='accept_claim') {
+        const result=resultFromMoves(g.moves);
+        if(!result || !g.claimBy || g.claimBy===uid || result.outcome!==g.claimOutcome) fail('Результат партии не подтверждён.');
+        outcome=result.outcome; reason='claim';
+      }
       else fail('Неизвестное действие.');
       if(g.rated) {
         const wr=ref('profiles',g.white),br=ref('profiles',g.black);

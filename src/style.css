@@ -236,3 +236,42 @@ body{background:radial-gradient(ellipse at 12% 0%,#2a2441 0,transparent 42%),rad
   .player small{font-size:10px}
   .game-panel .panel-icon{display:none}
 }
+/* Keep the board and current position at the center of the screen. */
+.game-panel{background:var(--surface);padding:14px;box-shadow:none;overflow:visible}
+.game-panel .turn-card{margin:0 0 8px;background:transparent;border:0;padding:4px 2px}
+.turn-card small:empty{display:none}
+.panel-section{border-top:1px solid var(--line)}
+.panel-section summary{cursor:pointer;padding:13px 2px;font-size:14px;font-weight:650;color:var(--muted)}
+.panel-section[open] summary{color:var(--accent)}
+.panel-section summary span{font-size:12px;margin-left:6px;color:var(--muted)}
+.panel-section .tab-content{padding:0 0 8px}
+.panel-section .tab-content>.secondary{margin:4px 0;width:100%}
+.board-event{position:absolute;z-index:5;left:50%;top:15%;transform:translateX(-50%);pointer-events:none;
+  padding:10px 20px;border-radius:12px;background:#211a32ed;color:#f5eaff;border:1px solid #b99aff;
+  box-shadow:0 8px 28px #160e2d80;font-weight:750;font-size:clamp(15px,3.5vw,24px);white-space:nowrap}
+.board-event.play-event{animation:board-event-in .35s ease-out both}
+@keyframes board-event-in{from{opacity:0;transform:translate(-50%,-10px) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.square.checked-king{box-shadow:inset 0 0 0 4px #e24d60;background:radial-gradient(circle,#f86b72 0%,#ba415e 48%,var(--dark) 100%)}
+.square.escape-source::before{content:"";position:absolute;inset:7%;border:2px solid #f3b84d;border-radius:12%;z-index:1;pointer-events:none}
+.square.escape-target::after{content:"";position:absolute;width:22%;aspect-ratio:1;border-radius:50%;background:#efb84eaa;z-index:1;pointer-events:none}
+.square.escape-capture::after{width:90%;background:transparent;border:4px solid #efb84eaa}
+.turn-indicator.in-check{background:#ed5264}
+@media(prefers-reduced-motion:no-preference){
+ .square.checked-king{animation:king-check .65s ease-out 2}
+ .turn-indicator.in-check{animation:king-check .65s ease-out 2}
+ @keyframes king-check{50%{filter:brightness(1.35)}}
+}
+@media(max-width:900px){
+ .page-heading{margin-bottom:8px}
+ .game-layout{gap:10px}
+ .game-panel{padding:10px 14px}
+ .board-actions{margin-top:6px}
+}
+.board-event.result-event{top:35%;padding:14px 24px;border-color:#d3b0ff;box-shadow:0 0 34px #9d72ff70,0 8px 28px #160e2d80}
+@media(prefers-reduced-motion:no-preference){
+ .board-event.result-event{animation:result-in .55s cubic-bezier(.2,.8,.25,1) both}
+ @keyframes result-in{0%{opacity:0;transform:translate(-50%,12px) scale(.8)}65%{transform:translate(-50%,0) scale(1.04)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+}
+@media(prefers-reduced-motion:reduce){
+ .board-event.play-event,.board-event.result-event{animation:none}
+}

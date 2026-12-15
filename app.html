@@ -47,7 +47,7 @@
             <div class="player"><span class="avatar avatar-dark"><svg><use href="#i-user"/></svg></span><div><strong id="top-name">Чёрные</strong><small id="top-role">Локальная игра</small></div></div>
             <div class="time" id="top-time" hidden></div>
           </div>
-          <div class="board-frame"><div class="board-stage"><div id="board" class="board" aria-label="Шахматная доска"></div><svg id="board-overlay" viewBox="0 0 800 800" aria-hidden="true"></svg></div></div>
+          <div class="board-frame"><div class="board-stage"><div id="board" class="board" aria-label="Шахматная доска"></div><div id="board-event" class="board-event" role="status" aria-live="polite" hidden></div><svg id="board-overlay" viewBox="0 0 800 800" aria-hidden="true"></svg></div></div>
           <div class="player-bar">
             <div class="player"><span class="avatar avatar-light"><svg><use href="#i-user"/></svg></span><div><strong id="bottom-name">Белые</strong><small id="bottom-role">Локальная игра</small></div></div>
             <div class="time" id="bottom-time" hidden></div>
@@ -69,13 +69,18 @@
           </div>
         </div>
         <aside class="game-panel">
-          <div class="panel-head"><div><p class="eyebrow">ЦЕНТР ПАРТИИ</p><h2 id="panel-title">Тренировка</h2></div><span class="panel-icon"><svg><use href="#i-board"/></svg></span></div>
-          <div class="panel-tabs" role="tablist">
-            <button id="overview-tab" class="active" role="tab" aria-selected="true">Управление</button>
-            <button id="moves-tab" role="tab" aria-selected="false">Ходы <span id="move-count">0</span></button>
-          </div>
-          <div id="overview-content" class="tab-content">
-            <div class="turn-card"><span class="turn-indicator" id="turn-indicator"></span><div><strong id="status">Ход белых</strong><small id="status-detail">Выбери фигуру на доске</small></div></div>
+          <div class="turn-card"><span class="turn-indicator" id="turn-indicator"></span><div><strong id="status">Ход белых</strong><small id="status-detail">Выбери фигуру на доске</small></div></div>
+          <details class="panel-section" id="history-section">
+            <summary>История ходов <span id="move-count">0</span></summary>
+            <div id="moves-content" class="tab-content">
+              <div class="history-controls"><button id="prev-ply" class="secondary" aria-label="Предыдущий ход">‹</button><span id="ply-label"></span><button id="next-ply" class="secondary" aria-label="Следующий ход">›</button><button id="live-ply" class="secondary">К текущему</button></div>
+              <div id="move-list" class="move-list"></div>
+              <button id="classify-move" class="secondary">Отметить ход</button>
+            </div>
+          </details>
+          <details class="panel-section" id="actions-section">
+            <summary>Действия партии</summary>
+            <div id="overview-content" class="tab-content">
             <button id="reset" class="secondary"><svg><use href="#i-refresh"/></svg>Начать заново</button>
             <div id="ready-box" class="turn-card" hidden><div><strong>Подтверди готовность</strong><small id="ready-count"></small></div><button id="ready-btn" class="primary">Готов</button></div>
             <div id="engine-box" class="engine-box" hidden><button id="engine-toggle" class="secondary">Подсказка Stockfish</button><output id="engine-result" hidden></output></div>
@@ -92,12 +97,8 @@
             <button id="accept-claim" class="secondary" hidden>Подтвердить окончание партии</button>
             <button id="resign" class="secondary danger" hidden><svg><use href="#i-flag"/></svg>Сдаться</button>
 
-          </div>
-          <div id="moves-content" class="tab-content" hidden>
-            <div class="history-controls"><button id="prev-ply" class="secondary" aria-label="Предыдущий ход">‹</button><span id="ply-label"></span><button id="next-ply" class="secondary" aria-label="Следующий ход">›</button><button id="live-ply" class="secondary">К текущему</button></div>
-            <div id="move-list" class="move-list"></div>
-            <button id="classify-move" class="secondary">Отметить ход</button>
-          </div>
+            </div>
+          </details>
         </aside>
       </div>
     </section>
@@ -124,7 +125,7 @@
     </section>
     <section id="admin-view" class="view secondary-view" hidden>
       <p class="eyebrow">TL CHESS</p><h1>Панель администратора</h1>
-      <div class="surface"><h2>Проверка партий</h2><p class="muted">Совпадения требуют ручной проверки. Решение сохраняется в Firebase.</p>
+      <div class="surface"><h2>Проверка партий</h2><p class="muted">Совпадения требуют ручной проверки. Решение сохранится в истории проверки.</p>
         <button id="refresh-reports" class="secondary">Обновить список</button><div id="report-list" class="rooms"></div>
       </div>
       <div class="surface"><h2>Наблюдение</h2><p class="muted">Активные партии других игроков.</p>
@@ -144,7 +145,7 @@
     <section id="settings-view" class="view secondary-view" hidden>
       <p class="eyebrow">TL CHESS</p><h1>Настройки</h1>
       <div class="surface"><h2>Фигуры</h2><div class="skin-picker"><label for="piece-skin">Оформление чёрных</label><select id="piece-skin"><option value="blue">Синий Skin 1</option><option value="classic">Классические</option></select><img id="skin-preview" alt="" width="48" height="48"></div></div>
-      <div class="surface"><h2>Приватность</h2><label class="check"><input type="checkbox" id="analytics"> Разрешить анонимную статистику</label><p class="muted">Google Analytics включается только после согласия. Можно отключить в любой момент.</p></div>
+      <div class="surface"><h2>Приватность</h2><label class="check"><input type="checkbox" id="analytics"> Разрешить анонимную статистику</label><p class="muted">Статистика включается только после согласия. Можно отключить в любой момент.</p></div>
     </section>
   </main>
   <dialog id="online-dialog" class="sheet">
