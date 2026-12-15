@@ -1,5 +1,14 @@
-import { rename, mkdir, cp, readFile, writeFile, access } from 'node:fs/promises';
+import { rename, mkdir, cp, readFile, writeFile, access, readdir, rm } from 'node:fs/promises';
 await rename('dist/app.html','dist/index.html');
+// Keep the single canonical icon in the published site.
+await mkdir('dist/image',{recursive:true});
+await cp('image/icon.png','dist/image/icon.png');
+const htmlPath='dist/index.html';
+const html= (await readFile(htmlPath,'utf8')).replace(/\.\/assets\/icon-[^"' ]+\.png/g,'./image/icon.png');
+await writeFile(htmlPath,html);
+for(const file of await readdir('dist/assets')) {
+  if(/^icon-.*\.png$/.test(file)) await rm('dist/assets/'+file);
+}
 try {
   await access('image/moves');
   await cp('image/moves','dist/image/moves',{recursive:true});

@@ -8,7 +8,8 @@ import { CLASSIFICATIONS } from './annotations.js';
 import './move-art.js';
 import { normalizeUsername, imageUrl, verifyImage } from './identity.js';
 import { checkedKing, resultFromMoves, resultForPosition } from './game-result.js';
-import { pieceImage, pieceUrl } from './pieces.js';
+import { pieceImage, availableSkins } from './pieces.js';
+import { ownPieceColor } from './skin-policy.js';
 
 const $ = id => document.getElementById(id);
 const client = createChessClient();
@@ -16,7 +17,10 @@ let local = new Chess(), user = null, game = null, gameId = null, unsubscribe;
 let selected = null, flipped = false, busy = false;
 let metricsEnabled = localStorage.getItem('tl-server-metrics') === 'yes';
 let lastPosition = '';
-let blackSkin = localStorage.getItem('tl-chess-black-skin') === 'classic' ? 'classic' : 'blue';
+const skins=availableSkins();
+let mySkin=localStorage.getItem('tl-chess-my-skin') || localStorage.getItem('tl-chess-black-skin') || 'classic';
+if(!skins.includes(mySkin)) mySkin='classic';
+const myColor=()=>ownPieceColor(game,user?.uid,!!game && reviewing?.id===game.id);
 let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null;
 const playerProfiles=new Map();
 let historyPly=null, lastEventKey='', eventTimer, settling=false;
@@ -87,14 +91,19 @@ document.querySelectorAll('[data-view]').forEach(el => el.onclick = () => setVie
 document.querySelector('.brand').onclick = e => { e.preventDefault(); setView('play'); };
 window.addEventListener('hashchange', () => setView(location.hash.slice(1), false));
 function previewSkin() {
-  $('piece-skin').value = blackSkin;
-  $('skin-preview').src = pieceUrl('n', blackSkin === 'blue' ? 'blue' : 'default');
-  $('skin-preview').classList.toggle('classic-black', blackSkin === 'classic');
+  const select=$('piece-skin');
+  select.replaceChildren(...skins.map(id=>{
+    const option=document.createElement('option');
+    option.value=id;option.textContent=({classic:'Классические',blue:'Синий'})[id] || id;
+    return option;
+  }));
+  select.value=mySkin;
+  $('skin-preview').replaceChildren(pieceImage({type:'n',color:'w'},mySkin,'w'));
 }
 $('piece-skin').onchange = () => {
-  blackSkin = $('piece-skin').value;
-  localStorage.setItem('tl-chess-black-skin', blackSkin);
-  previewSkin(); render();
+  mySkin=skins.includes($('piece-skin').value)?$('piece-skin').value:'classic';
+  localStorage.setItem('tl-chess-my-skin',mySkin);
+  previewSkin();render();
 };
 function coord(text, cls) {
   const el = document.createElement('span'); el.className = 'coord ' + cls;
@@ -138,7 +147,7 @@ function render() {
       const x = fi + delta[0], y = ri + delta[1];
       if (x >= 0 && x < 8 && y >= 0 && y < 8) board.children[y * 8 + x]?.focus();
     };
-    if (piece) btn.append(pieceImage(piece, blackSkin));
+    if (piece) btn.append(pieceImage(piece, mySkin, myColor()));
     if (fi === 0) btn.append(coord(rank, 'rank'));
     if (ri === 7) btn.append(coord(file, 'file'));
     btn.onclick = () => run(() => selectSquare(sq, piece, target, myTurn));
@@ -146,7 +155,7 @@ function render() {
   }
   board.replaceChildren(squares);
   if (animateMove) {
-    const dest = board.querySelector('[data-square="' + last.to + '"] img');
+    const dest = board.querySelector('[data-square="' + last.to + '"] .chess-piece');
     if (dest) {
       const rect = dest.getBoundingClientRect();
       dest.animate([{ transform:'translate(' + (previousSource.left-rect.left) + 'px,' + (previousSource.top-rect.top) + 'px)' },
@@ -242,7 +251,7 @@ function choosePromotion(color) {
     for (const type of ['q','r','b','n']) {
       const btn = document.createElement('button');
       btn.setAttribute('aria-label', ({q:'Ферзь',r:'Ладья',b:'Слон',n:'Конь'})[type]);
-      btn.append(pieceImage({ color, type }, blackSkin));
+      btn.append(pieceImage({ color, type }, mySkin, myColor()));
       btn.onclick = () => { choice = type; dialog.close(); };
       options.append(btn);
     }
