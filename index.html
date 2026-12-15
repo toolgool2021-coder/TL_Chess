@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#141420">
   <link rel="icon" type="image/png" href="./image/icon.png">
   <title>TL Chess</title>
-  <script type="module" crossorigin src="./assets/app-CnsLh3wo.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/app-BP2y2Wrl.css">
+  <script type="module" crossorigin src="./assets/app-CXXiFo40.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/app-PzXUpr6d.css">
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -46,12 +46,12 @@
       <div class="game-layout">
         <div class="board-area">
           <div class="player-bar">
-            <div class="player"><span class="avatar avatar-dark"><svg><use href="#i-user"/></svg></span><div><strong id="top-name">Чёрные</strong><small id="top-role">Локальная игра</small></div></div>
+            <div class="player"><span class="avatar avatar-dark" id="top-avatar"><svg><use href="#i-user"/></svg></span><div><strong id="top-name">Чёрные</strong><small id="top-role">Локальная игра</small></div></div>
             <div class="time" id="top-time" hidden></div>
           </div>
           <div class="board-frame"><div class="board-stage"><div id="board" class="board" aria-label="Шахматная доска"></div><div id="board-event" class="board-event" role="status" aria-live="polite" hidden></div><svg id="board-overlay" viewBox="0 0 800 800" aria-hidden="true"></svg></div></div>
           <div class="player-bar">
-            <div class="player"><span class="avatar avatar-light"><svg><use href="#i-user"/></svg></span><div><strong id="bottom-name">Белые</strong><small id="bottom-role">Локальная игра</small></div></div>
+            <div class="player"><span class="avatar avatar-light" id="bottom-avatar"><svg><use href="#i-user"/></svg></span><div><strong id="bottom-name">Белые</strong><small id="bottom-role">Локальная игра</small></div></div>
             <div class="time" id="bottom-time" hidden></div>
           </div>
           <div class="board-actions">
@@ -109,9 +109,28 @@
       <div class="surface"><h2>Таблица игроков</h2><p id="leader-empty" class="muted">Рейтинг появится после онлайн партий.</p><ol id="leaders" class="leaders"></ol></div>
     </section>
     <section id="profile-view" class="view secondary-view" hidden>
-      <p class="eyebrow">TL CHESS</p><h1>Профиль</h1>
-      <div class="surface"><h2>Игрок</h2><p id="stats" class="muted">Для рейтинга подключись к онлайн игре.</p>
-        <form id="profile-form" class="join-form"><input id="name" minlength="3" maxlength="20" placeholder="Имя игрока" aria-label="Имя игрока"><button class="primary">Сохранить</button></form>
+      <div class="profile-hero">
+        <div class="profile-art" aria-hidden="true"><span class="art-knight">♞</span><span class="art-spark">✦</span></div>
+        <div class="profile-intro">
+          <div class="profile-avatar" id="profile-avatar"><svg><use href="#i-user"/></svg></div>
+          <div><p class="eyebrow">ПРОФИЛЬ ИГРОКА</p><h1 id="profile-display-name">Профиль</h1><p id="profile-handle" class="profile-handle"></p></div>
+        </div>
+        <p id="stats" class="muted">Войди в аккаунт для просмотра статистики.</p>
+      </div>
+      <div class="surface identity-surface" id="identity-surface" hidden>
+        <h2>Оформление профиля</h2>
+        <form id="profile-form" class="identity-form">
+          <label for="name">Ник</label>
+          <input id="name" minlength="3" maxlength="20" placeholder="Отображаемое имя" required>
+          <label for="username">Юзернейм</label>
+          <input id="username" minlength="3" maxlength="21" placeholder="@username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+          <small>3–20 латинских букв, цифр или _</small>
+          <label for="avatar-url">Ссылка на аватар</label>
+          <input id="avatar-url" type="url" maxlength="1000" placeholder="https://example.com/avatar.png" autocomplete="off">
+          <small>Прямая HTTPS-ссылка на изображение. Оставь пустым для стандартного аватара.</small>
+          <button class="primary" id="save-profile">Сохранить профиль</button>
+          <p id="profile-message" class="muted" role="status" hidden></p>
+        </form>
       </div>
       <div class="surface">
         <h2>Вход в аккаунт</h2>

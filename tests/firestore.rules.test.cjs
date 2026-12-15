@@ -44,3 +44,18 @@ test('rating settlement requires a matching finished game and both profile updat
   await assertSucceeds(batch.commit());
   await assertFails(updateDoc(doc(b,'profiles/bob'),{rating:730,games:2,wins:2,lastRatedGame:id}));
 });
+test('handles are unique and profile identity changes are atomic',async()=>{
+  const a=db('alice'),b=db('bob');
+  const batch=writeBatch(a);
+  batch.set(doc(a,'handles/alice_1'),{uid:'alice'});
+  batch.update(doc(a,'profiles/alice'),{username:'alice_1',avatarUrl:'https://example.com/avatar.png'});
+  await assertSucceeds(batch.commit());
+  await assertFails(setDoc(doc(b,'handles/alice_1'),{uid:'bob'}));
+  await assertFails(updateDoc(doc(b,'profiles/bob'),{username:'alice_1',avatarUrl:''}));
+  await assertFails(updateDoc(doc(a,'profiles/alice'),{avatarUrl:'javascript:alert(1)'}));
+  const rename=writeBatch(a);
+  rename.set(doc(a,'handles/alice_2'),{uid:'alice'});
+  rename.update(doc(a,'profiles/alice'),{username:'alice_2'});
+  rename.delete(doc(a,'handles/alice_1'));
+  await assertSucceeds(rename.commit());
+});

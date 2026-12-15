@@ -7,6 +7,7 @@ import { getAnalytics, isSupported, setAnalyticsCollectionEnabled, logEvent } fr
 import { Chess } from 'chess.js';
 import { firebaseConfig } from './firebase-config.js';
 import { MODES, ratingAfter } from './rating.js';
+import { normalizeUsername, imageUrl } from './identity.js';
 import { resultFromMoves, resultForPosition } from './game-result.js';
 
 export const ADMIN_UID = 'mCzn10QCDWcelEHGlqoIY5YnTcE2';
@@ -70,7 +71,22 @@ export function createChessClient() {
   async function request(action,d={}) {
     const me=await signIn(), uid=me.uid;
     if (action==='profile') {
-      await updateDoc(ref('profiles',uid),{name:d.name}); return (await getDoc(ref('profiles',uid))).data();
+      const username=normalizeUsername(d.username), avatarUrl=imageUrl(d.avatarUrl);
+      if(typeof d.name!=='string' || d.name.length<3 || d.name.length>20) throw new Error('Ник должен содержать 3–20 символов.');
+      const profileRef=ref('profiles',uid), handleRef=ref('handles',username);
+      await runTransaction(db,async tx=>{
+        const current=await tx.get(profileRef);
+        if(!current.exists()) fail('Профиль не найден.');
+        const old=current.data().username||'';
+        const handle=await tx.get(handleRef);
+        const oldRef=old && old!==username ? ref('handles',old) : null;
+        const oldHandle=oldRef ? await tx.get(oldRef) : null;
+        if(handle.exists() && handle.data().uid!==uid) throw new Error('Этот юзернейм уже занят.');
+        if(!handle.exists()) tx.set(handleRef,{uid});
+        if(oldRef && oldHandle?.exists() && oldHandle.data().uid===uid) tx.delete(oldRef);
+        tx.update(profileRef,{name:d.name,username,avatarUrl});
+      });
+      return (await getDoc(profileRef)).data();
     }
     if (action==='lobby') {
       const s=await getDocs(query(collection(db,'games'),where('status','==','waiting'),where('visibility','==','public'),limit(50)));
@@ -171,6 +187,10 @@ export function createChessClient() {
       update({status:'finished',outcome,reason,settled:g.rated});
     });
   }
+  async function publicProfile(uid) {
+    if(!uid) return null;
+    const s=await getDoc(ref('profiles',uid)); return s.exists()?s.data():null;
+  }
   function watchGame(id,callback,error) {
     return onSnapshot(ref('games',id),{includeMetadataChanges:true},s=>{
       if(s.metadata.hasPendingWrites) return;
@@ -209,5 +229,5 @@ export function createChessClient() {
     }
   }
   async function metric(event) { if(analyticsEnabled && analytics) logEvent(analytics,event); }
-  return {signIn,login,onUser,request,watchGame,watchLeaderboard,reports,liveGames,analyticsConsent,metric};
+  return {signIn,login,onUser,request,publicProfile,watchGame,watchLeaderboard,reports,liveGames,analyticsConsent,metric};
 }

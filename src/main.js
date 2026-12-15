@@ -6,6 +6,7 @@ import { MODES } from './rating.js';
 import { boardTools } from './board-tools.js';
 import { CLASSIFICATIONS } from './annotations.js';
 import './move-art.js';
+import { normalizeUsername, imageUrl, verifyImage } from './identity.js';
 import { checkedKing, resultFromMoves, resultForPosition } from './game-result.js';
 import { pieceImage, pieceUrl } from './pieces.js';
 
@@ -17,6 +18,7 @@ let metricsEnabled = localStorage.getItem('tl-server-metrics') === 'yes';
 let lastPosition = '';
 let blackSkin = localStorage.getItem('tl-chess-black-skin') === 'classic' ? 'classic' : 'blue';
 let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null;
+const playerProfiles=new Map();
 let historyPly=null, lastEventKey='', eventTimer, settling=false;
 const marks=new Map();
 let hintOn = false, hintAbort, hintMove = '', checked = new Set(), checking = new Set();
@@ -162,10 +164,7 @@ function render() {
   const playerName = c => game?.[c === 'w' ? 'whiteName' : 'blackName'] || sideName(c);
   $('top-name').textContent = playerName(flipped ? 'w' : 'b');
   $('bottom-name').textContent = playerName(flipped ? 'b' : 'w');
-  for (const [slot, color] of [['top', flipped ? 'w' : 'b'], ['bottom', flipped ? 'b' : 'w']]) {
-    $(slot + '-role').textContent = game ? (game[color === 'w' ? 'white' : 'black'] === user?.uid ? 'Ты' : reviewing?.id===game.id ? 'Наблюдение' : 'Соперник') : 'Локальная игра';
-    $(slot + '-time').hidden = !game;
-  }
+  renderPlayerIdentity();
   const outcome=result?.outcome || game?.outcome;
   const resultText=outcome==='draw' ? 'Ничья' : outcome==='white' ? 'Победили белые' : outcome==='black' ? 'Победили чёрные' : 'Партия завершена';
   $('status').textContent = game?.status === 'review' ? 'На проверке' : game?.status === 'ready' ? 'Ожидание готовности' : game?.status === 'cancelled' ? 'Комната закрыта' : waiting ? 'Ожидание соперника' : finished ? resultText : king ? 'Шах' : 'Ход ' + (turn === 'w' ? 'белых' : 'чёрных');
@@ -200,6 +199,36 @@ function render() {
   $('resume').hidden = !!game || !localStorage.getItem('tl-chess-last-game');
   updateClocks();
   renderMoves();
+}
+function setAvatar(el,url) {
+  if(el.dataset.avatarUrl===String(url||'')) return;
+  el.dataset.avatarUrl=String(url||'');
+  el.replaceChildren(icon('user'));
+  if(!url) return;
+  let safe;
+  try { safe=imageUrl(url); } catch { return; }
+  const img=document.createElement('img');
+  img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';
+  img.onload=()=>{if(el.dataset.avatarUrl===url) el.replaceChildren(img);};
+  img.onerror=()=>{};img.src=safe;
+}
+function renderPlayerIdentity() {
+  for(const [slot,color] of [['top',flipped?'w':'b'],['bottom',flipped?'b':'w']]) {
+    const uid=game?.[color==='w'?'white':'black'];
+    const p=uid && uid===user?.uid ? user.profile : playerProfiles.get(uid);
+    const self=!!uid && uid===user?.uid;
+    $(slot+'-role').textContent=game ? (p?.username ? '@'+p.username+' · ' : '')+(self?'Ты':reviewing?.id===game.id?'Наблюдение':'Соперник') : 'Локальная игра';
+    $(slot+'-time').hidden=!game;
+    setAvatar($(slot+'-avatar'),p?.avatarUrl);
+  }
+}
+function loadPlayerProfiles(g) {
+  for(const uid of [g.white,g.black]) {
+    if(!uid || uid===user?.uid || playerProfiles.has(uid)) continue;
+    playerProfiles.set(uid,null);
+    client.publicProfile(uid).then(p=>{playerProfiles.set(uid,p);renderPlayerIdentity();})
+      .catch(()=>playerProfiles.delete(uid));
+  }
 }
 function localResult(chess) {
   if (chess.isCheckmate()) return 'Мат';
@@ -358,10 +387,10 @@ function watch(id, initialGame = null) {
   flipped = !!user && initialGame?.black === user.uid;
   localStorage.setItem('tl-chess-last-game', id);
   $('game-id').value = id;
-  if (game) render();
+  if (game) {loadPlayerProfiles(game);render();}
   unsubscribe = client.watchGame(id, g => {
     if (!g) { notice('Партия не найдена.'); return; }
-    const first = !game; game = g; selected = null;
+    const first = !game; game = g; selected = null; loadPlayerProfiles(g);
     if (first) flipped = !!user && g.black === user.uid;
     render();
     if(g.status==='active' && reviewing?.id!==g.id) {
@@ -434,9 +463,17 @@ function profileDisplay() {
   if(user?.uid!==ADMIN_UID) stopHint();
   $('auth-state').textContent=user ? 'Выполнен вход · '+user.profile.name : 'Войди, чтобы играть онлайн и сохранять рейтинг.';
   $('auth-form').hidden=!!user; $('google-login').hidden=!!user; $('logout').hidden=!user;
-  $('profile-form').hidden=!user;
+  $('identity-surface').hidden=!user;
+  $('profile-display-name').textContent=user ? user.profile.name : 'Гость';
+  $('profile-handle').textContent=user?.profile.username ? '@'+user.profile.username : '';
+  setAvatar($('profile-avatar'),user?.profile.avatarUrl);
   $('stats').textContent=user ? 'Рейтинг '+user.profile.rating+' · партий '+user.profile.games+' · побед '+user.profile.wins+(user.profile.ratedAllowed?'':' · рейтинг ограничен') : 'Войди в аккаунт для просмотра статистики.';
-  if(user) $('name').value=user.profile.name;
+  if(user) {
+    $('name').value=user.profile.name;
+    $('username').value=user.profile.username || 'player_'+user.uid.slice(0,8).toLowerCase();
+    $('avatar-url').value=user.profile.avatarUrl || '';
+  }
+  if(game) renderPlayerIdentity();
   $('connection').textContent=user?'В сети':'Гость';
   $('connection-dot').classList.toggle('online',!!user);
 }
@@ -445,7 +482,11 @@ function refreshLeaders() {
     $('leader-empty').hidden=rows.length>0;
     $('leaders').replaceChildren(...rows.map(p=>{
       const li=document.createElement('li'), n=document.createElement('span'), r=document.createElement('b');
-      n.textContent=p.name; r.textContent=p.rating; li.append(n,r); return li;
+      const avatar=document.createElement('span');avatar.className='leader-avatar';
+      setAvatar(avatar,p.avatarUrl);
+      n.textContent=p.name;
+      if(p.username) {const handle=document.createElement('small');handle.textContent='@'+p.username;n.append(handle);}
+      r.textContent=p.rating; li.append(avatar,n,r); return li;
     }));
   },()=>{ $('leader-empty').textContent='Войди в аккаунт, чтобы увидеть рейтинг.'; });
 }
@@ -467,11 +508,28 @@ $('logout').onclick=()=>run(async()=>{
   if(game) $('local-mode').click();
   await client.login('logout'); setView('play');
 });
-$('profile-form').onsubmit=e=>{
-  e.preventDefault(); onlineAction(async()=>{
-    const p=await client.request('profile',{name:$('name').value.trim()});
-    user.profile=p; profileDisplay(); notice('Профиль сохранён.');
-  });
+function profileMessage(text,error=false) {
+  const el=$('profile-message');el.textContent=text;el.hidden=!text;el.classList.toggle('error-text',error);
+}
+$('avatar-url').oninput=()=>profileMessage('');
+$('profile-form').onsubmit=async e=>{
+  e.preventDefault();
+  const button=$('save-profile');button.disabled=true;profileMessage('Проверяем данные…');
+  try {
+    const name=$('name').value.trim(),username=normalizeUsername($('username').value),avatarUrl=imageUrl($('avatar-url').value);
+    if(name.length<3 || name.length>20) throw new Error('Ник должен содержать 3–20 символов.');
+    await verifyImage(avatarUrl);
+    profileMessage('Сохраняем…');
+    const p=await client.request('profile',{name,username,avatarUrl});
+    user.profile=p;profileDisplay();profileMessage('Профиль сохранён.');
+  } catch(err) {profileMessage(err.code ? 'Не удалось сохранить профиль. Проверь подключение и попробуй снова.' : err.message || 'Не удалось сохранить профиль.',true);}
+  finally {button.disabled=false;}
+};
+$('avatar-url').onblur=async()=>{
+  const raw=$('avatar-url').value.trim();
+  if(!raw) {setAvatar($('profile-avatar'),'');return;}
+  try {const url=imageUrl(raw);await verifyImage(url);if($('avatar-url').value.trim()===raw) setAvatar($('profile-avatar'),url);}
+  catch {profileMessage('По ссылке должно открываться изображение по HTTPS.',true);}
 };
 $('analytics').checked=metricsEnabled;
 client.analyticsConsent(metricsEnabled).catch(()=>{});

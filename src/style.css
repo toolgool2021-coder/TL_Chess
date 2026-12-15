@@ -275,3 +275,45 @@ body{background:radial-gradient(ellipse at 12% 0%,#2a2441 0,transparent 42%),rad
 @media(prefers-reduced-motion:reduce){
  .board-event.play-event,.board-event.result-event{animation:none}
 }
+/* Player identity */
+.profile-hero{position:relative;overflow:hidden;border:1px solid #51456c;border-radius:22px;padding:26px;
+ background:radial-gradient(ellipse at 92% 0%,#574181 0,transparent 55%),linear-gradient(120deg,#29223d,#1d1a2e)}
+.profile-intro{display:flex;align-items:center;gap:16px;position:relative;z-index:1}
+.profile-intro h1{font-size:clamp(25px,4vw,38px);overflow-wrap:anywhere}
+.profile-avatar{width:68px;height:68px;border-radius:20px;background:#38304d;border:1px solid #8e77bf;
+ display:grid;place-items:center;overflow:hidden;flex:none;color:#d5c6ff;box-shadow:0 5px 22px #110a2590}
+.profile-avatar svg{width:30px;height:30px}
+.profile-avatar img,.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar{overflow:hidden}
+.profile-handle{color:#c5b2f5;font-size:14px;margin-top:4px;overflow-wrap:anywhere}
+.profile-hero .muted{position:relative;z-index:1;margin:18px 0 0}
+.profile-art{position:absolute;right:-8px;top:-12px;width:150px;height:150px;opacity:.3;pointer-events:none;
+ background:conic-gradient(#a78cf344 25%,transparent 0 50%,#a78cf344 0 75%,transparent 0) 0 0/38px 38px;
+ mask-image:linear-gradient(90deg,transparent,#000 45%)}
+.art-knight{position:absolute;right:24px;top:5px;font-family:Georgia,serif;font-size:92px;color:#e2d3ff;line-height:1.2}
+.art-spark{position:absolute;right:14px;top:20px;color:#d8b8ff;font-size:18px}
+.identity-form{display:grid;gap:8px;margin-top:14px}
+.identity-form label{font-size:13px;font-weight:700;color:#ded6f4;margin-top:5px}
+.identity-form small{font-size:12px;color:var(--muted);line-height:1.4}
+.identity-form .primary{margin-top:8px}
+.identity-form .muted{margin:0}
+.error-text{color:#f5a79f!important}
+@media(prefers-reduced-motion:no-preference){
+ .art-knight{animation:knight-step 5s ease-in-out infinite}
+ .art-spark{animation:spark-fade 3s ease-in-out infinite}
+ .profile-hero{animation:profile-enter .35s ease-out}
+ @keyframes knight-step{0%,70%,100%{transform:translate(0,0)}80%{transform:translate(-9px,0)}90%{transform:translate(-9px,8px)}}
+ @keyframes spark-fade{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+ @keyframes profile-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(max-width:480px){.profile-hero{padding:18px}.profile-avatar{width:54px;height:54px;border-radius:15px}.profile-art{opacity:.19}}
+.profile-intro h1{margin:0}
+.leader-avatar{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;overflow:hidden;background:var(--surface2);color:var(--accent);flex:none}
+.leader-avatar img{width:100%;height:100%;object-fit:cover}
+.leaders li span small{display:block;font-size:11px;color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){
+ .nav-item.active{animation:nav-select .22s ease-out}
+ @keyframes nav-select{from{box-shadow:inset 0 0 0 1px #aa93fa80}to{box-shadow:inset 0 0 0 1px #aa93fa30}}
+ .brand-mark{transition:box-shadow .25s}
+ .brand:hover .brand-mark{box-shadow:0 0 22px #a88bff70}
+}
