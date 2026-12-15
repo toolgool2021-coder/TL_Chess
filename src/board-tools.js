@@ -1,0 +1,110 @@
+import {ARROW_COLORS,CLASSIFICATIONS,arrowPath,squarePoint} from './annotations.js';
+const NS='http://www.w3.org/2000/svg';
+function node(tag,attrs={}) {
+  const el=document.createElementNS(NS,tag);
+  for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,String(v));
+  return el;
+}
+export function boardTools({board,overlay,getContext,onChange}) {
+  let enabled=false,color='green',start=null,drag=null,preview=null,suppress=false;
+  const drawings=new Map();
+  function squareAt(e) {
+    const r=board.getBoundingClientRect();
+    const x=Math.floor((e.clientX-r.left)/r.width*8),y=Math.floor((e.clientY-r.top)/r.height*8);
+    if(x<0||x>7||y<0||y>7) return null;
+    return getContext().flipped ? 'hgfedcba'[x]+String(y+1) : 'abcdefgh'[x]+String(8-y);
+  }
+  function list() {
+    const key=getContext().key;
+    if(!drawings.has(key)) drawings.set(key,[]);
+    return drawings.get(key);
+  }
+  function add(from,to) {
+    if(!from||!to) return;
+    const items=list(),i=items.findIndex(a=>a.from===from&&a.to===to&&a.color===color);
+    if(i>=0) items.splice(i,1); else items.push({from,to,color});
+    render();
+  }
+  function arrow(a,defs,flipped,engine=false) {
+    const c=engine?'#41d38a':ARROW_COLORS[a.color];
+    if(a.from===a.to) {
+      const p=squarePoint(a.from,flipped);
+      overlay.append(node('rect',{x:p.x-47,y:p.y-47,width:94,height:94,rx:4,fill:c,opacity:.48}));
+      return;
+    }
+    const id=engine?'arrow-engine':'arrow-'+a.color;
+    overlay.append(node('path',{d:arrowPath(a.from,a.to,flipped),fill:'none',stroke:c,'stroke-width':engine?14:18,
+      'stroke-linecap':'round','stroke-linejoin':'round','marker-end':'url(#'+id+')',opacity:engine ? .95 : .78}));
+  }
+  function render() {
+    const ctx=getContext(),defs=node('defs');
+    for(const [name,c] of [...Object.entries(ARROW_COLORS),['engine','#41d38a']]) {
+      const m=node('marker',{id:'arrow-'+name,viewBox:'0 0 12 12',refX:10,refY:6,markerWidth:3.2,markerHeight:3.2,orient:'auto',markerUnits:'strokeWidth'});
+      m.append(node('path',{d:'M 0 0 L 12 6 L 0 12 L 3 6 Z',fill:c}));defs.append(m);
+    }
+    overlay.replaceChildren(defs);
+    for(const a of list()) arrow(a,defs,ctx.flipped);
+    if(preview) arrow(preview,defs,ctx.flipped);
+    if(ctx.hint && /^[a-h][1-8][a-h][1-8]/.test(ctx.hint))
+      arrow({from:ctx.hint.slice(0,2),to:ctx.hint.slice(2,4)},defs,ctx.flipped,true);
+    const mark=CLASSIFICATIONS.find(x=>x.id===ctx.mark);
+    if(mark && ctx.last) {
+      const p=squarePoint(ctx.last,ctx.flipped),g=node('g');
+      const x=p.x+27,y=p.y-27;
+      if(mark.image) g.append(node('image',{href:mark.image,x:x-20,y:y-20,width:40,height:40}));
+      else {
+        g.append(node('circle',{cx:x,cy:y,r:21,fill:mark.color,stroke:'#fff','stroke-width':2}));
+        const t=node('text',{x,y:y+6,'text-anchor':'middle',fill:'#fff','font-size':mark.symbol.length>1?18:24,'font-weight':800,stroke:'none'});
+        t.textContent=mark.symbol;g.append(t);
+      }
+      overlay.append(g);
+    }
+  }
+  board.addEventListener('contextmenu',e=>e.preventDefault());
+  board.addEventListener('pointerdown',e=>{
+    if(!enabled && e.button!==2) return;
+    const sq=squareAt(e);if(!sq) return;
+    e.preventDefault();drag={sq,x:e.clientX,y:e.clientY,button:e.button};
+    board.setPointerCapture(e.pointerId);
+  });
+  board.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const sq=squareAt(e);
+    if(sq && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>7) {
+      preview={from:drag.sq,to:sq,color};render();
+    }
+  });
+  board.addEventListener('pointerup',e=>{
+    if(!drag) return;
+    const d=drag,sq=squareAt(e);drag=null;preview=null;suppress=true;
+    setTimeout(()=>{suppress=false},0);
+    if(!sq) {render();return;}
+    const moved=Math.hypot(e.clientX-d.x,e.clientY-d.y)>7;
+    if(moved || d.button===2) {add(d.sq,sq);start=null;}
+    else if(start) {add(start,sq);start=null;}
+    else {start=sq;preview={from:sq,to:sq,color};render();}
+  });
+  board.addEventListener('pointercancel',()=>{drag=null;preview=null;render();});
+  board.addEventListener('click',e=>{
+    if(suppress){e.preventDefault();e.stopImmediatePropagation();return;}
+    if(enabled && e.detail===0) {
+      const sq=e.target.closest('[data-square]')?.dataset.square;
+      if(!sq) return;
+      e.preventDefault();e.stopImmediatePropagation();
+      if(start) {add(start,sq);start=null;preview=null;render();}
+      else {start=sq;preview={from:sq,to:sq,color};render();}
+    }
+  },true);
+  return {
+    render,
+    toggle() {
+      enabled=!enabled;start=null;preview=null;
+      board.classList.toggle('drawing',enabled);
+      document.getElementById('draw-toggle').setAttribute('aria-pressed',String(enabled));
+      document.getElementById('draw-tools').hidden=!enabled;
+      onChange?.(enabled);render();return enabled;
+    },
+    color(c) {if(ARROW_COLORS[c]) color=c;},
+    clear() {drawings.set(getContext().key,[]);start=null;preview=null;render();}
+  };
+}
