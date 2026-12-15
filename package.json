@@ -1,0 +1,17 @@
+{
+  "name": "tl-chess",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "test": "node --test functions/test/*.test.cjs"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "firebase": "^11.0.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

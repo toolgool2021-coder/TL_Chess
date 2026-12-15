@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /games/{gameId} {
+      allow read: if request.auth != null &&
+        (resource.data.white == request.auth.uid || resource.data.black == request.auth.uid);
+      allow write: if false;
+    }
+    match /leaderboard/{uid} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /profiles/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

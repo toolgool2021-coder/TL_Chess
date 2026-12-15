@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14171e">
+  <title>TL Chess</title>
+</head>
+<body>
+  <main>
+    <header><h1>TL Chess</h1><span id="connection">Подключение</span></header>
+    <section class="panel">
+      <h2>Профиль</h2>
+      <form id="profile-form"><input id="name" minlength="3" maxlength="20" placeholder="Имя"><button>Сохранить</button></form>
+      <p id="stats"></p>
+    </section>
+    <section class="panel">
+      <h2>Онлайн партия</h2>
+      <div class="actions"><button id="create">Создать по ссылке</button><button id="public">Создать открытую</button><button id="lobby">Обновить комнаты</button></div>
+      <form id="join-form"><input id="game-id" placeholder="Код партии" required pattern="[a-f0-9]{24}"><button>Войти</button></form>
+      <div id="rooms"></div>
+      <p id="invite"></p>
+    </section>
+    <section class="panel game">
+      <h2 id="game-title">Доска</h2>
+      <p id="clock"></p>
+      <div id="board" aria-label="Шахматная доска"></div>
+      <button id="resign" disabled>Сдаться</button>
+      <p id="status" role="status"></p>
+    </section>
+    <section class="panel"><h2>Рейтинг</h2><ol id="leaders"></ol></section>
+    <section class="panel"><label><input type="checkbox" id="analytics"> Разрешить аналитику Google Analytics</label>
+      <p>Сбор включается только после согласия. Можно отключить в любой момент.</p></section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
