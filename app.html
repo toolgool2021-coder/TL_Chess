@@ -66,6 +66,12 @@
             </div>
             <button id="local-mode" class="secondary" hidden>Локальная доска</button>
             <button id="resume" class="secondary" hidden>Вернуться к партии</button>
+            <button id="cancel-room" class="secondary danger" hidden>Закрыть комнату</button>
+            <div id="draw-controls" class="control-grid" hidden>
+              <button id="offer-draw" class="secondary">Предложить ничью</button>
+              <button id="accept-draw" class="secondary" hidden>Принять</button>
+              <button id="decline-draw" class="secondary" hidden>Отклонить</button>
+            </div>
             <button id="resign" class="secondary danger" hidden><svg><use href="#i-flag"/></svg>Сдаться</button>
             <div class="divider"></div>
             <p class="eyebrow">ОНЛАЙН</p>
@@ -90,11 +96,21 @@
       <div class="surface"><h2>Игрок</h2><p id="stats" class="muted">Для рейтинга подключись к онлайн игре.</p>
         <form id="profile-form" class="join-form"><input id="name" minlength="3" maxlength="20" placeholder="Имя игрока" aria-label="Имя игрока"><button class="primary">Сохранить</button></form>
       </div>
+      <div class="surface">
+        <h2>Доступ к профилю</h2>
+        <p class="muted">Сохрани одноразовый ключ, чтобы восстановить рейтинг на другом устройстве. Храни его в тайне.</p>
+        <button id="make-recovery" class="secondary">Создать ключ</button>
+        <output id="recovery-key" class="recovery-key" hidden></output>
+        <form id="recover-form" class="join-form">
+          <input id="recover-input" type="password" autocomplete="off" placeholder="Ключ восстановления" minlength="64" maxlength="64" required aria-label="Ключ восстановления">
+          <button class="secondary">Восстановить</button>
+        </form>
+      </div>
     </section>
     <section id="settings-view" class="view secondary-view" hidden>
       <p class="eyebrow">TL CHESS</p><h1>Настройки</h1>
       <div class="surface"><h2>Фигуры</h2><div class="skin-picker"><label for="piece-skin">Оформление чёрных</label><select id="piece-skin"><option value="blue">Синий Skin 1</option><option value="classic">Классические</option></select><img id="skin-preview" alt="" width="48" height="48"></div></div>
-      <div class="surface"><h2>Приватность</h2><label class="check"><input type="checkbox" id="analytics"> Разрешить аналитику Google</label><p class="muted">Сбор включается после согласия. Его можно отключить в любой момент.</p></div>
+      <div class="surface"><h2>Приватность</h2><label class="check"><input type="checkbox" id="analytics"> Разрешить анонимную статистику</label><p class="muted">Сервер считает только общие числа событий. Можно отключить в любой момент.</p></div>
     </section>
   </main>
   <dialog id="promotion"><h2>Превращение пешки</h2><p class="muted">Выбери фигуру</p><div id="promotion-options"></div><button class="secondary" id="cancel-promotion">Отмена</button></dialog>

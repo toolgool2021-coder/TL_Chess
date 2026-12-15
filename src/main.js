@@ -1,13 +1,14 @@
 import './style.css';
 import { Chess } from 'chess.js';
 import { createChessClient } from './chess-client.js';
-import { firebaseConfig } from './firebase-config.js';
 import { pieceImage, pieceUrl } from './pieces.js';
 
 const $ = id => document.getElementById(id);
-const client = createChessClient(firebaseConfig);
+const client = createChessClient();
 let local = new Chess(), user = null, game = null, gameId = null, unsubscribe;
-let selected = null, flipped = false, busy = false, analytics, analyticsModule;
+let selected = null, flipped = false, busy = false;
+let metricsEnabled = localStorage.getItem('tl-server-metrics') === 'yes';
+let lastPosition = '';
 let blackSkin = localStorage.getItem('tl-chess-black-skin') === 'classic' ? 'classic' : 'blue';
 let currentView = 'play', panelTab = 'overview';
 const sideName = c => c === 'w' ? 'Белые' : 'Чёрные';
@@ -24,12 +25,13 @@ function notice(text = '') {
 }
 function friendlyError(e) {
   const code = e?.code || '';
-  if (code.includes('admin-restricted') || code.includes('operation-not-allowed'))
-    return 'Гостевой вход Firebase пока выключен. Локальная тренировка доступна.';
+  if (code === 'server/connection') return 'Связь потеряна. Переподключаемся.';
+  if (code === 'server/unavailable') return 'Сервер не подключён. Локальная тренировка доступна.';
   if (code.includes('permission-denied')) return 'Нет доступа к партии. Проверь аккаунт и код.';
   if (code.includes('network') || code.includes('unavailable') || code.includes('internal'))
-    return 'Сервер недоступен. Проверь подключение и настройки Firebase.';
+    return 'Сервер недоступен. Проверь подключение.';
   if (code.includes('not-found')) return 'Партия или серверная функция не найдена.';
+  if (code.startsWith('server/') && e.message) return e.message;
   if (code.includes('/')) return 'Не удалось подключиться к онлайн сервису. Попробуй позже.';
   return e?.message || 'Не удалось выполнить действие.';
 }
@@ -37,7 +39,7 @@ function report(e) { notice(friendlyError(e)); }
 async function run(fn) {
   try { await fn(); } catch (e) { report(e); }
 }
-function log(name) { if (analytics && analyticsModule) analyticsModule.logEvent(analytics, name); }
+function log(name) { if (metricsEnabled) client.metric(name).catch(() => {}); }
 function setView(view, updateHash = true) {
   if (!['play','leaders','profile','settings'].includes(view)) view = 'play';
   const changed = currentView !== view;
@@ -87,6 +89,10 @@ function render() {
   const legal = selected && myTurn ? chess.moves({ square:selected, verbose:true }) : [];
   const last = game ? game.moves.at(-1) : local.history({ verbose:true }).at(-1);
   const focusedSquare = document.activeElement?.dataset?.square;
+  const previousSource = last && board.querySelector('[data-square="' + last.from + '"]')?.getBoundingClientRect();
+  const fenKey = chess.fen();
+  const animateMove = lastPosition && lastPosition !== fenKey && previousSource &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const squares = document.createDocumentFragment();
   for (const [ri, rank] of [...ranks].entries()) for (const [fi, file] of [...files].entries()) {
     const sq = file + rank, piece = chess.get(sq);
@@ -113,24 +119,42 @@ function render() {
     squares.append(btn);
   }
   board.replaceChildren(squares);
+  if (animateMove) {
+    const dest = board.querySelector('[data-square="' + last.to + '"] img');
+    if (dest) {
+      const rect = dest.getBoundingClientRect();
+      dest.animate([{ transform:'translate(' + (previousSource.left-rect.left) + 'px,' + (previousSource.top-rect.top) + 'px)' },
+        { transform:'translate(0,0)' }], { duration:190, easing:'cubic-bezier(.2,.75,.25,1)' });
+    }
+  }
+  lastPosition = fenKey;
   if (focusedSquare) board.querySelector('[data-square="' + focusedSquare + '"]')?.focus({ preventScroll:true });
   const turn = chess.turn();
   const finished = game ? game.status === 'finished' : chess.isGameOver();
   const waiting = game?.status === 'waiting';
   $('mode-badge').lastChild.textContent = game ? ' Онлайн' : ' Тренировка';
   $('panel-title').textContent = game ? 'Онлайн партия' : 'Тренировка';
-  $('top-name').textContent = sideName(flipped ? 'w' : 'b');
-  $('bottom-name').textContent = sideName(flipped ? 'b' : 'w');
+  const playerName = c => game?.[c === 'w' ? 'whiteName' : 'blackName'] || sideName(c);
+  $('top-name').textContent = playerName(flipped ? 'w' : 'b');
+  $('bottom-name').textContent = playerName(flipped ? 'b' : 'w');
   for (const [slot, color] of [['top', flipped ? 'w' : 'b'], ['bottom', flipped ? 'b' : 'w']]) {
     $(slot + '-role').textContent = game ? (game[color === 'w' ? 'white' : 'black'] === user?.uid ? 'Ты' : 'Соперник') : 'Локальная игра';
     $(slot + '-time').hidden = !game;
   }
-  $('status').textContent = waiting ? 'Ожидание соперника' : finished ? 'Партия завершена' : 'Ход ' + (turn === 'w' ? 'белых' : 'чёрных');
-  $('status-detail').textContent = waiting ? 'Отправь ссылку сопернику' : finished
+  $('status').textContent = game?.status === 'cancelled' ? 'Комната закрыта' : waiting ? 'Ожидание соперника' : finished ? 'Партия завершена' : 'Ход ' + (turn === 'w' ? 'белых' : 'чёрных');
+  $('status-detail').textContent = game?.status === 'cancelled' ? 'Можно начать новую партию' : waiting ? 'Отправь ссылку сопернику' : finished
     ? (game ? (game.outcome === 'draw' ? 'Ничья' : game.outcome === 'white' ? 'Победили белые' : 'Победили чёрные') : localResult(chess))
     : chess.isCheck() ? 'Шах' : game && !myTurn ? 'Ход соперника' : selected ? 'Выбери поле для хода' : 'Выбери фигуру на доске';
   $('turn-indicator').classList.toggle('black', turn === 'b');
   $('resign').hidden = !game || game.status !== 'active';
+  $('cancel-room').hidden = !(waiting && game.white === user?.uid);
+  $('draw-controls').hidden = game?.status !== 'active';
+  const incomingDraw = !!game?.drawOffer && game.drawOffer !== user?.uid;
+  $('offer-draw').hidden = incomingDraw;
+  $('offer-draw').disabled = !!game?.drawOffer;
+  $('offer-draw').textContent = game?.drawOffer === user?.uid && game?.drawOffer ? 'Ничья предложена' : 'Предложить ничью';
+  $('accept-draw').hidden = !incomingDraw;
+  $('decline-draw').hidden = !incomingDraw;
   $('reset').hidden = !!game;
   $('local-mode').hidden = !game;
   $('resume').hidden = !!game || !localStorage.getItem('tl-chess-last-game');
@@ -228,7 +252,7 @@ $('reset').onclick = () => {
 };
 async function ensureUser() {
   user = await client.signIn();
-  $('connection').textContent = 'Онлайн';
+  $('connection').textContent = 'Сервер подключён';
   $('connection-dot').classList.add('online');
   return user;
 }
@@ -277,6 +301,12 @@ $('lobby').onclick = () => onlineAction(async () => {
     b.onclick = () => onlineAction(() => join(room.id)); $('rooms').append(b);
   }
 });
+$('cancel-room').onclick = () => run(async () => {
+  if (gameId && confirm('Закрыть комнату?')) await client.request('cancel',{ id:gameId });
+});
+for (const [button, action] of [['offer-draw','offer_draw'],['accept-draw','accept_draw'],['decline-draw','decline_draw']]) {
+  $(button).onclick = () => run(() => client.request(action,{ id:gameId }));
+}
 $('resign').onclick = () => run(async () => {
   if (gameId && confirm('Сдаться в этой партии?')) await client.request('resign', { id:gameId });
 });
@@ -287,6 +317,20 @@ $('profile-form').onsubmit = e => {
     $('stats').textContent = 'Рейтинг ' + p.rating + ' · партий ' + p.games + ' · побед ' + p.wins;
   });
 };
+$('make-recovery').onclick = () => onlineAction(async () => {
+  if (!confirm('Создать новый ключ? Предыдущий ключ перестанет работать.')) return;
+  const { key } = await client.request('recovery');
+  $('recovery-key').textContent = key;
+  $('recovery-key').hidden = false;
+});
+$('recover-form').onsubmit = e => {
+  e.preventDefault();
+  if (!confirm('Переключиться на профиль из ключа?')) return;
+  run(async () => {
+    await client.recover($('recover-input').value.trim());
+    location.reload();
+  });
+};
 client.watchLeaderboard(rows => {
   $('leader-empty').hidden = rows.length > 0;
   $('leaders').replaceChildren(...rows.map(p => {
@@ -294,16 +338,16 @@ client.watchLeaderboard(rows => {
     name.textContent = p.name; rating.textContent = p.rating; li.append(name, rating); return li;
   }));
 }, () => { $('leader-empty').textContent = 'Рейтинг станет доступен после подключения сервера.'; });
-$('analytics').onchange = () => run(async () => {
-  const enabled = $('analytics').checked;
-  localStorage.setItem('tl-analytics-consent', enabled ? 'yes' : 'no');
-  if (enabled) {
-    analyticsModule = await import('firebase/analytics');
-    if (!await analyticsModule.isSupported()) { notice('Аналитика недоступна в этом браузере.'); return; }
-    const { getApp } = await import('firebase/app');
-    analytics = analyticsModule.getAnalytics(getApp('tl-chess-client'));
-    analyticsModule.setAnalyticsCollectionEnabled(analytics, true);
-  } else if (analytics) analyticsModule.setAnalyticsCollectionEnabled(analytics, false);
+$('analytics').checked = metricsEnabled;
+$('analytics').onchange = () => {
+  metricsEnabled = $('analytics').checked;
+  localStorage.setItem('tl-server-metrics', metricsEnabled ? 'yes' : 'no');
+  if (metricsEnabled) client.health().then(ok => { if (ok) log('interface_open'); });
+};
+client.health().then(ok => {
+  $('connection').textContent = ok ? 'Сервер доступен' : 'Локальный режим';
+  $('connection-dot').classList.toggle('online', ok);
+  if (ok && metricsEnabled) log('interface_open');
 });
 const inviteId = new URL(location.href).searchParams.get('game');
 if (inviteId && /^[a-f0-9]{24}$/.test(inviteId)) {
@@ -311,6 +355,3 @@ if (inviteId && /^[a-f0-9]{24}$/.test(inviteId)) {
   notice('Код приглашения заполнен. Нажми «Войти», чтобы подключиться.');
 }
 previewSkin(); setPanel('overview'); setView(location.hash.slice(1) || 'play', false); render();
-if (localStorage.getItem('tl-analytics-consent') === 'yes') {
-  $('analytics').checked = true; $('analytics').onchange();
-}

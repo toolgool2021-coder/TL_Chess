@@ -160,3 +160,15 @@ body{background:radial-gradient(ellipse at 12% 0%,#2a2441 0,transparent 42%),rad
   .page-heading{margin-bottom:22px}
   .game-panel{padding:22px}
 }
+/* Interaction states */
+@media (prefers-reduced-motion:no-preference) {
+  .view:not([hidden]){animation:appear .22s ease-out}
+  @keyframes appear{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+  .square.target::after{animation:target-in .15s ease-out}
+  @keyframes target-in{from{opacity:0;scale:.65}to{opacity:1;scale:1}}
+  .turn-indicator{transition:background .18s,border-color .18s}
+  .primary:active,.secondary:active,.nav-item:active{transform:translateY(1px)}
+  .time.running{animation:clock-in .25s ease-out}
+  @keyframes clock-in{from{box-shadow:0 0 0 3px #aa93fa45}to{box-shadow:0 0 0 0 transparent}}
+}
+.recovery-key{display:block;margin:12px 0;padding:10px;background:#171622;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere;user-select:all;font-family:ui-monospace,monospace;font-size:13px}

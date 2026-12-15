@@ -5,14 +5,19 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --open /app.html",
     "build": "vite build && node scripts/finalize-build.mjs",
-    "test": "node --test functions/test/*.test.cjs",
-    "snapshot": "vite build && node scripts/finalize-build.mjs --snapshot"
+    "test": "node --test functions/test/*.test.cjs server/test/*.test.cjs",
+    "snapshot": "vite build && node scripts/finalize-build.mjs --snapshot",
+    "start": "node server/index.cjs",
+    "test:server": "node --test server/test/*.test.cjs",
+    "stats": "node server/stats.cjs"
   },
   "dependencies": {
-    "chess.js": "^1.4.0",
-    "firebase": "^11.0.0"
+    "chess.js": "^1.4.0"
   },
   "devDependencies": {
     "vite": "^6.0.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
   }
 }
