@@ -20,6 +20,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: python -m pip install Pillow
+      - run: python scripts/optimize-art.py
       - run: npm test
       - run: npm run build
       - uses: actions/configure-pages@v5
