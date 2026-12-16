@@ -34,14 +34,14 @@ const prefs={sound:localStorage.getItem('tl-chess-sound')!=='off',
   coords:localStorage.getItem('tl-chess-coords')!=='off',legal:localStorage.getItem('tl-chess-legal')!=='off'};
 let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null, authMode='login';
 const playerProfiles=new Map();
-let historyPly=null, lastEventKey='', eventTimer, settling=false, matchIntroGame='';
+let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, settling=false, matchIntroGame='';
 const marks=new Map();
 let hintOn = false, hintAbort, hintMove = '', checked = new Set(), checking = new Set();
 const sideName = c => c === 'w' ? 'Белые' : 'Чёрные';
 const online = () => !!game;
 function allMoves() {
   const moves=game ? game.moves : local.history({verbose:true});
-  return pendingMove?.id===game?.id ? [...moves,pendingMove.move] : moves;
+  return game&&pendingMove?.id===game.id ? [...moves,pendingMove.move] : moves;
 }
 function position() {
   if(historyPly===null) {
@@ -195,12 +195,34 @@ function applyRewardPreferences() {
 }
 function demoTrail() {
   const stage=$('effect-demo'),piece=$('demo-piece');
-  const r=stage.getBoundingClientRect(),from={x:r.width*.1,y:r.height/2},to={x:r.width*.9,y:r.height/2};
+  const r=stage.getBoundingClientRect(),start='b1',finish='c3';
+  const legal=new Chess().moves({square:start,verbose:true}).some(m=>m.to===finish);
+  if(!legal) return;
+  const squarePoint=sq=>({x:(('abcdefgh'.indexOf(sq[0])+.5)/8)*r.width,y:((8-Number(sq[1])+.5)/8)*r.height});
+  const from=squarePoint(start),to=squarePoint(finish);
   piece.getAnimations().forEach(a=>a.cancel());
+  piece.style.left='12.5%';piece.style.top='87.5%';
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  playTrail(stage,from,to,trail,550);
-  piece.animate([{transform:'translate(-50%,-50%)'},
-    {transform:'translate(calc(-50% + '+(to.x-from.x)+'px),-50%)'}],{duration:550,easing:'linear'});
+  stage.querySelector('.demo-land-ring')?.remove();
+  playTrail(stage,from,to,trail,760);
+  const animation=piece.animate([
+    {left:'12.5%',top:'87.5%',transform:'translateY(0) scale(1)',offset:0},
+    {left:'25%',top:'62.5%',transform:'translateY(-22px) scale(1.08)',offset:.72},
+    {left:'25%',top:'62.5%',transform:'translateY(0) scale(1)',offset:1}
+  ],{duration:760,easing:'cubic-bezier(.18,.72,.24,1)',fill:'forwards'});
+  animation.onfinish=()=>{
+    const ring=document.createElement('span');ring.className='demo-land-ring';
+    ring.style.left='31.25%';ring.style.top='68.75%';stage.append(ring);
+  };
+}
+function previewBoardCue(mate=false) {
+  const stage=$('effect-demo'),event=$('demo-event');
+  clearTimeout(demoEventTimer);
+  event.textContent=mate?'МАТ':'ШАХ';event.hidden=false;
+  event.className='demo-event '+(mate?'mate':'check');
+  void event.offsetWidth;event.classList.add('play-event');
+  playResultEffect(stage,mate?'win':'loss',mate?winStyle:lossStyle);
+  demoEventTimer=setTimeout(()=>{event.hidden=true;},mate?2600:1900);
 }
 function refreshRewards() {
   for(const b of $('board-themes').children) {
@@ -270,6 +292,10 @@ function setupMarkTools() {
   }
 }
 $('replay-effect').onclick=demoTrail;
+$('preview-win').onclick=()=>playResultEffect($('effect-demo'),'win',winStyle);
+$('preview-loss').onclick=()=>playResultEffect($('effect-demo'),'loss',lossStyle);
+$('preview-check').onclick=()=>previewBoardCue(false);
+$('preview-mate').onclick=()=>previewBoardCue(true);
 function setupBoardPreferences() {
   for(const key of ['sound','coords','legal']) {
     const el=$(key+'-setting');el.checked=prefs[key];
@@ -439,6 +465,7 @@ function renderPlayerIdentity() {
     const uid=game?.[color==='w'?'white':'black'];
     const p=uid && uid===user?.uid ? user.profile : playerProfiles.get(uid);
     const self=!!uid && uid===user?.uid;
+    $(slot+'-name').classList.toggle('admin-rgb-name',uid===ADMIN_UID);
     $(slot+'-role').textContent=game ? (p?.username ? '@'+p.username+' · ' : '')+(self?'Ты':reviewing?.id===game.id?'Наблюдение':'Соперник') : 'Локальная игра';
     $(slot+'-time').hidden=!game;
     setAvatar($(slot+'-avatar'),p?.avatarUrl);
@@ -726,9 +753,14 @@ async function maybeClaim(g) {
 }
 function showBoardEvent(text,key,finished=false) {
   const el=$('board-event');
-  if(!text || historyPly!==null) {el.hidden=true;lastEventKey='';return;}
+  const stage=el.parentElement;
+  if(!text || historyPly!==null) {
+    el.hidden=true;lastEventKey='';stage.classList.remove('check-stage','mate-stage');return;
+  }
   if(key===lastEventKey) return;
   lastEventKey=key; clearTimeout(eventTimer);
+  const isMate=finished&&/мат/i.test(text),isCheck=!finished&&text==='Шах';
+  stage.classList.toggle('check-stage',isCheck);stage.classList.toggle('mate-stage',isMate);
   el.textContent=text; el.hidden=false; el.classList.toggle('result-event',finished);el.classList.toggle('check-event',text==='Шах');
   el.classList.remove('play-event'); void el.offsetWidth; el.classList.add('play-event');
   eventTimer=setTimeout(()=>{el.hidden=true;},finished?3600:2100);
@@ -742,6 +774,7 @@ function profileDisplay() {
   $('auth-form').hidden=!!user; $('google-login').hidden=!!user; $('logout').hidden=!user;
   $('identity-surface').hidden=!user;
   $('profile-display-name').textContent=user ? user.profile.name : 'Гость';
+  $('profile-display-name').classList.toggle('admin-rgb-name',user?.uid===ADMIN_UID);
   $('profile-handle').textContent=user?.profile.username ? '@'+user.profile.username : '';
   setAvatar($('profile-avatar'),user?.profile.avatarUrl);
   $('profile-progress').hidden=!user;

@@ -192,11 +192,13 @@
         </div>
       </div>
       <div class="surface"><details class="appearance-details"><summary><strong>Эффекты движения</strong></summary>
-        <div class="effect-demo" id="effect-demo" aria-hidden="true"><span class="effect-demo-piece" id="demo-piece">♞︎</span></div>
-        <button class="secondary" id="replay-effect">▶ Предпросмотр</button>
+        <div class="effect-demo" id="effect-demo" aria-hidden="true"><div class="effect-demo-board"></div><span class="effect-demo-piece" id="demo-piece"></span><span class="demo-event" id="demo-event" hidden></span></div>
+        <button class="secondary" id="replay-effect">▶ Повторить ход конём</button>
         <div class="effect-gallery" id="trail-options"></div>
       </details></div>
       <div class="surface"><details class="appearance-details"><summary><strong>Эффекты результата</strong></summary>
+        <div class="preview-control-grid"><button id="preview-win" class="secondary">▶ Победа</button><button id="preview-loss" class="secondary">▶ Поражение</button></div>
+        <h3>Шах и мат</h3><div class="preview-control-grid"><button id="preview-check" class="secondary">♜ Показать шах</button><button id="preview-mate" class="secondary">♛ Показать мат</button></div>
         <h3>Победа</h3><div class="effect-gallery" id="win-options"></div>
         <h3>Поражение</h3><div class="effect-gallery" id="loss-options"></div>
       </details></div>
