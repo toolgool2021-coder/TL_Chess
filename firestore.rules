@@ -157,7 +157,8 @@ service cloud.firestore {
     }
     match /games/{id} {
       allow get: if signed() && (member(resource.data) || resource.data.status == 'waiting' || admin());
-      allow list: if admin() || (signed() && resource.data.status == 'waiting' && resource.data.visibility == 'public');
+      allow list: if admin() || (signed() && (member(resource.data) ||
+        (resource.data.status == 'waiting' && resource.data.visibility == 'public')));
       allow create: if signed() && id.matches('^[a-f0-9]{24}$') &&
         request.resource.data.keys().hasOnly(['white','black','whiteName','blackName','whiteRating','blackRating',
           'status','visibility','mode','rated','moves','turn','whiteMs','blackMs','turnAt','prevTurnAt',

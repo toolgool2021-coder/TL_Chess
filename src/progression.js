@@ -6,14 +6,18 @@ export const REWARDS={
   'skin:amethyst':7,'skin:sapphire':8,'skin:nebula':9,'skin:glitch':10,'skin:toxic':11,
   'skin:hologram':12,'skin:obsidian':14,'skin:gold':16,'skin:ruby':20,
   'trail:classic':1,'trail:soft':1,'trail:comet':4,'trail:spark':6,'trail:neon':8,'trail:ink':10,'trail:ribbon':12,'trail:portal':15,
-  'win:glow':1,'win:stars':3,'win:royal':6,'win:prism':9,'win:burst':12,'win:aurora':16,
-  'loss:fade':1,'loss:rain':4,'loss:violet':7,'loss:frost':10,'loss:ash':13,'loss:void':16
+  'win:glow':1,'win:stars':3,'win:royal':6,'win:prism':9,'win:burst':12,'win:aurora':16,'win:nebula':21,'win:fireworks':24,
+  'loss:fade':1,'loss:rain':4,'loss:violet':7,'loss:frost':10,'loss:ash':13,'loss:void':16,'loss:glitch':22,'loss:shatter':25
 };
 export const RESULT_EFFECTS={
   win:[{id:'glow',name:'Сияние'},{id:'stars',name:'Звёздный дождь'},{id:'royal',name:'Корона'},
-    {id:'prism',name:'Призма'},{id:'burst',name:'Салют'},{id:'aurora',name:'Полярное сияние'}],
+    {id:'prism',name:'Призма'},{id:'burst',name:'Салют'},{id:'aurora',name:'Полярное сияние'},
+    {id:'nebula',name:'Звёздная туманность',description:'Вращающиеся звёзды и мягкий космический свет'},
+    {id:'fireworks',name:'Фейерверк',description:'Несколько золотых вспышек над доской'}],
   loss:[{id:'fade',name:'Затухание'},{id:'rain',name:'Капли'},{id:'violet',name:'Фиолетовый свет'},
-    {id:'frost',name:'Ледяные осколки'},{id:'ash',name:'Пепел'},{id:'void',name:'Пустота'}]
+    {id:'frost',name:'Ледяные осколки'},{id:'ash',name:'Пепел'},{id:'void',name:'Пустота'},
+    {id:'glitch',name:'Сбой',description:'Короткие цифровые разрывы и цветные вспышки'},
+    {id:'shatter',name:'Осколки',description:'Фиолетовые фрагменты рассыпаются от центра'}]
 };
 export const PASS_TIERS=[
   {level:1,key:'skin:classic',name:'Классика'},
@@ -30,7 +34,11 @@ export const PASS_TIERS=[
   {level:14,key:'skin:obsidian',name:'Обсидиан'},
   {level:15,key:'trail:portal',name:'Портал'},
   {level:16,key:'skin:gold',name:'Золото'},
-  {level:20,key:'skin:ruby',name:'Рубин'}
+  {level:20,key:'skin:ruby',name:'Рубин'},
+  {level:21,key:'win:nebula',name:'Туманность'},
+  {level:22,key:'loss:glitch',name:'Сбой'},
+  {level:24,key:'win:fireworks',name:'Фейерверк'},
+  {level:25,key:'loss:shatter',name:'Осколки'}
 ];
 export function levelFor(xp=0) {
   xp=Number.isSafeInteger(xp) && xp>0 ? xp : 0;

@@ -34,7 +34,7 @@ const prefs={sound:localStorage.getItem('tl-chess-sound')!=='off',
   coords:localStorage.getItem('tl-chess-coords')!=='off',legal:localStorage.getItem('tl-chess-legal')!=='off'};
 let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null, authMode='login',stopLobby;
 const playerProfiles=new Map();
-let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, settling=false, matchIntroGame='';
+let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, settling=false, matchIntroGame='',historyRequestId=0;
 const marks=new Map();
 let hintOn = false, hintAbort, hintMove = '', checked = new Set(), checking = new Set(), inspectedOpponentTurns=new Map();
 const sideName = c => c === 'w' ? 'Белые' : 'Чёрные';
@@ -172,6 +172,7 @@ function setView(view, updateHash = true) {
     if (active) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
   });
   if(view==='admin') run(loadReports);
+  if(view==='profile'&&user) refreshGameHistory();
   if (updateHash && location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
 }
 document.querySelectorAll('[data-view]').forEach(el => el.onclick = () => setView(el.dataset.view));
@@ -583,6 +584,33 @@ async function openPlayerProfile(uid) {
     const message=document.createElement('p');message.className='muted';message.textContent=friendlyError(e);content.replaceChildren(message);
   }
 }
+async function refreshGameHistory() {
+  if(!user) return;
+  const request=++historyRequestId,list=$('game-history-list'),empty=$('history-empty');
+  $('game-history-panel').hidden=false;empty.hidden=false;empty.textContent='Загружаю партии…';list.replaceChildren();
+  try {
+    const games=await client.gameHistory();
+    if(request!==historyRequestId||!user) return;
+    empty.hidden=games.length>0;
+    empty.textContent=games.length?'':'Завершённых партий пока нет.';
+    for(const g of games) {
+      const row=document.createElement('article');row.className='game-history-row';
+      const outcome=g.outcome==='draw'?'Ничья':g[g.outcome]===user.uid?'Победа':'Поражение';
+      const title=document.createElement('strong'),detail=document.createElement('small'),result=document.createElement('span'),open=document.createElement('button');
+      title.textContent=(g.whiteName||'Белые')+' — '+(g.blackName||'Чёрные');
+      detail.textContent=(MODES[g.mode]?.label||g.mode)+' · '+Math.ceil((g.moves?.length||0)/2)+' ходов'+(g.updatedAt?.toDate?(' · '+g.updatedAt.toDate().toLocaleDateString()):'');
+      result.className='history-result '+(outcome==='Победа'?'history-win':outcome==='Поражение'?'history-loss':'history-draw');result.textContent=outcome;
+      open.className='secondary history-replay';open.textContent='Разбор';open.onclick=()=>run(async()=>{
+        const match=await client.request('get',{id:g.id});watch(g.id,match);setView('play');
+      });
+      const meta=document.createElement('div');meta.className='history-match-meta';meta.append(title,detail);
+      row.append(meta,result,open);list.append(row);
+    }
+  } catch(e) {
+    if(request!==historyRequestId) return;
+    empty.hidden=false;empty.textContent=friendlyError(e);
+  }
+}
 function loadPlayerProfiles(g) {
   for(const uid of [g.white,g.black]) {
     if(!uid || uid===user?.uid || playerProfiles.has(uid)) continue;
@@ -873,6 +901,7 @@ $('lobby').onclick = () => onlineAction(async () => {
 $('close-rooms').onclick=()=>$('rooms-dialog').close();
 $('rooms-dialog').addEventListener('close',()=>{stopLobby?.();stopLobby=null;});
 $('close-player-profile').onclick=()=>$('player-profile-dialog').close();
+$('refresh-history').onclick=()=>refreshGameHistory();
 $('cancel-room').onclick = () => run(async () => {
   if (gameId && confirm('Закрыть комнату?')) await client.request('cancel',{ id:gameId });
 });
@@ -979,8 +1008,10 @@ let stopLeaders;
 client.onUser((u,e)=>{
   user=u;
   if(!u) {premoves=[];premovePreview=-1;selected=null;}
+  $('game-history-panel').hidden=!u;
   applyRewardPreferences();refreshRewards();profileDisplay();render();stopLeaders?.();
   if(u) stopLeaders=refreshLeaders();
+  if(u&&currentView==='profile') refreshGameHistory();
   else { $('leaders').replaceChildren(); $('leader-empty').hidden=false; $('leader-empty').textContent='Войди в аккаунт, чтобы увидеть рейтинг.'; }
   if(e) report(e);
 });

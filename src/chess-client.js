@@ -224,6 +224,15 @@ export function createChessClient() {
     const count=await getCountFromServer(query(collection(db,'profiles'),where('rating','>',rating)));
     return count.data().count+1;
   }
+  async function gameHistory() {
+    const {uid}=await signIn();
+    const [white,black]=await Promise.all([
+      getDocs(query(collection(db,'games'),where('white','==',uid),limit(50))),
+      getDocs(query(collection(db,'games'),where('black','==',uid),limit(50)))
+    ]);
+    const unique=new Map([...white.docs,...black.docs].map(s=>[s.id,{...s.data(),id:s.id}]));
+    return [...unique.values()].filter(g=>g.status==='finished').sort((a,b)=>(b.updatedAt?.toMillis?.()||0)-(a.updatedAt?.toMillis?.()||0)).slice(0,50);
+  }
   function watchLeaderboard(callback,error) {
     let stop=()=>{},cancelled=false;
     ready.then(async ()=>{
@@ -256,5 +265,5 @@ export function createChessClient() {
     }
   }
   async function metric(event) { if(analyticsEnabled && analytics) logEvent(analytics,event); }
-  return {signIn,login,onUser,request,publicProfile,watchGame,watchLobby,rankFor,watchLeaderboard,reports,liveGames,analyticsConsent,metric};
+  return {signIn,login,onUser,request,publicProfile,watchGame,watchLobby,rankFor,gameHistory,watchLeaderboard,reports,liveGames,analyticsConsent,metric};
 }
