@@ -448,8 +448,8 @@ function render() {
       (escape ? ' escape-target' : '') +
       (escape?.captured ? ' escape-capture' : '') +
       (selected === sq ? ' selected' : '') + (last && (last.from === sq || last.to === sq) ? ' last' : '') +
-      (selectedPreview?.id===game?.id&&selectedPreview.from===sq ? ' premove-source' : '') +
-      (selectedPreview?.id===game?.id&&selectedPreview.to===sq ? ' premove-target' : '') +
+      (selectedPreview?.id===game?.id&&selectedPreview?.from===sq ? ' premove-source' : '') +
+      (selectedPreview?.id===game?.id&&selectedPreview?.to===sq ? ' premove-target' : '') +
       (selectedPreview?.from===sq ? ' premove-preview-source' : '') +
       (selectedPreview?.to===sq ? ' premove-preview-target' : '') +
       (hintMove && (hintMove.slice(0,2)===sq || hintMove.slice(2,4)===sq) ? ' hint-square' : '') + (target && prefs.legal ? ' target' : '') + (target?.captured && prefs.legal ? ' capture' : '');
