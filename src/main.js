@@ -398,8 +398,8 @@ function render() {
       (escape ? ' escape-target' : '') +
       (escape?.captured ? ' escape-capture' : '') +
       (selected === sq ? ' selected' : '') + (last && (last.from === sq || last.to === sq) ? ' last' : '') +
-      (premove?.id===game?.id && premove.from===sq ? ' premove-source' : '') +
-      (premove?.id===game?.id && premove.to===sq ? ' premove-target' : '') +
+      (premove && premove.id===game?.id && premove.from===sq ? ' premove-source' : '') +
+      (premove && premove.id===game?.id && premove.to===sq ? ' premove-target' : '') +
       (hintMove && (hintMove.slice(0,2)===sq || hintMove.slice(2,4)===sq) ? ' hint-square' : '') + (target && prefs.legal ? ' target' : '') + (target?.captured && prefs.legal ? ' capture' : '');
     btn.setAttribute('aria-label', sq + (piece ? ' ' + sideName(piece.color) + ' ' + piece.type : ''));
     btn.setAttribute('aria-pressed', String(selected === sq));
@@ -450,7 +450,7 @@ function render() {
   const resultText=outcome==='draw' ? 'Ничья' : outcome==='white' ? 'Победили белые' : outcome==='black' ? 'Победили чёрные' : 'Партия завершена';
   $('status').textContent = game?.status === 'review' ? 'На проверке' : game?.status === 'ready' ? 'Ожидание готовности' : game?.status === 'cancelled' ? 'Комната закрыта' : waiting ? 'Ожидание соперника' : finished ? resultText : king ? 'Шах' : 'Ход ' + (turn === 'w' ? 'белых' : 'чёрных');
   $('status-detail').textContent = finished ? (result?.reason==='checkmate' ? 'Мат' : 'Игра окончена') : king ? 'Король под боем' : waiting ? 'Отправь ссылку сопернику' : game?.status==='ready' ? 'Подтверди готовность' : game?.status==='review' ? 'Партия приостановлена' : selected ? 'Выбери поле для хода' : '';
-  if(premove?.id===game?.id && !finished) $('status-detail').textContent='Премув записан · ждём ход соперника';
+  if(premove && premove.id===game?.id && !finished) $('status-detail').textContent='Премув записан · ждём ход соперника';
   else if(canQueuePremove() && !finished) $('status-detail').textContent=selected?'Выбери поле для премува':'Выбери фигуру для премува';
   $('turn-indicator').classList.toggle('black', turn === 'b');
   $('turn-indicator').classList.toggle('in-check',!!king && !finished);
