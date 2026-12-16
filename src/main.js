@@ -59,8 +59,9 @@ function engineAllowed() {
   if(user?.uid!==ADMIN_UID) return false;
   if(!game) return true;
   const participant=game.white===user.uid||game.black===user.uid;
-  return game.status==='finished' || (!game.rated&&game.status==='active'&&participant) ||
-    (!!reviewing&&reviewing.id===game.id&&!reviewing.live);
+  const adminReview=reviewing?.id===game.id;
+  return game.status==='finished' || (game.status==='active'&&(participant||adminReview)) ||
+    (game.status==='review'&&adminReview);
 }
 const tools=boardTools({board:$('board'),overlay:$('board-overlay'),getContext:()=>{
   const ply=currentPly(),m=allMoves()[ply-1];
@@ -387,7 +388,7 @@ function render() {
   if(game?.status==='ready') $('actions-section').open=true;
   $('ready-btn').disabled = !!game && (game.white===user?.uid ? game.readyWhite : game.readyBlack);
   $('engine-box').hidden = !engineAllowed();
-  $('engine-toggle').title=game?.status==='active'?'Доступно только в тренировочной партии без рейтинга':'Личный анализ Stockfish';
+  $('engine-toggle').title='Личный анализ Stockfish. Рекомендации видны только администратору.';
   $('online-open').hidden=!!game && !searching && game.status!=='waiting';
   $('search-shortcut').hidden=!searching;
   $('search-shortcut').onclick=()=>$('online-dialog').showModal();
@@ -812,7 +813,10 @@ async function refreshHint() {
   try {
     const best=await analyze(fen,10,signal);
     if(signal.aborted) return;
-    hintMove=best; $('engine-result').textContent='Лучший ход · '+best; render();
+    hintMove=best;
+    const move=new Chess(fen).move({from:best.slice(0,2),to:best.slice(2,4),...(best.length>4?{promotion:best[4]}:{})});
+    $('engine-result').textContent='Лучший ход · '+(move?.san||best);
+    render();
   } catch(e) { if(!signal.aborted) {stopHint();report(e);render();} }
 }
 $('engine-toggle').onclick=()=>{
