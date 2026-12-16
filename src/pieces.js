@@ -6,8 +6,8 @@ const glyphs={
 };
 export const BUILTIN_SKINS=[
   {id:'classic',name:'Классика'},
-  {id:'pixel',name:'Пиксель'},
-  {id:'ornament',name:'Орнамент'},
+  {id:'sapphire',name:'Сапфир'},
+  {id:'ruby',name:'Рубин'},
   {id:'outline',name:'Контур'},
   {id:'graphite',name:'Графит'},
   {id:'amethyst',name:'Аметист'}
@@ -29,11 +29,11 @@ export function availableSkins() {
 }
 function findImage(type,color,skin) {
   const name=names[type], side=color==='w'?'white':'black';
-  const prefix='../image/optimized/pieces/'+name+'_';
-  const flatName=skin==='classic' || ['outline','graphite','amethyst'].includes(skin) ? (color==='w'?'W':'B')+'_default'
-    : skin==='pixel' ? (color==='w'?'W':'B')+'_Skin_1' : skin==='ornament' ? 'Skin_2' : null;
-  const flatUrl=flatName && flat[prefix+flatName+'.webp'];
-  if(flatUrl) return {url:flatUrl,blackFilter:false,ornamentBlack:skin==='ornament' && color==='b'};
+  const flatName=skin==='classic' || ['outline','graphite','amethyst'].includes(skin) ? name+'_'+(color==='w'?'W':'B')+'_default.webp'
+    : ['pixel','sapphire'].includes(skin) ? name+'_'+(color==='w'?'W':'B')+'_Skin_1.webp'
+    : ['ornament','ruby'].includes(skin) ? name+'_Skin_2.webp' : null;
+  const flatUrl=flatName&&flat['../image/optimized/pieces/'+flatName];
+  if(flatUrl) return {url:flatUrl,darken:['ornament','ruby'].includes(skin)&&color==='b'};
   for(const ext of ['png','webp','svg']) {
     const url=sets['../image/pieces/'+skin+'/'+side+'/'+name+'.'+ext];
     if(url) return {url,blackFilter:false};
@@ -59,7 +59,8 @@ export function pieceImage(piece,selected='classic',ownColor=null) {
   if(art) {
     const img=document.createElement('img');
     img.src=art.url;img.alt='';img.draggable=false;
-    img.className='chess-piece'+(art.blackFilter?' classic-black':'')+(art.ornamentBlack?' ornament-black':'')+(builtin && ['outline','graphite','amethyst'].includes(skin)?' art-style-'+skin:'');
+    img.className='chess-piece'+(art.blackFilter?' classic-black':'')+(art.ornamentBlack?' ornament-black':'')+(art.darken?' custom-dark':'')+(builtin && ['outline','graphite','amethyst'].includes(skin)?' art-style-'+skin:'');
+    if(art.darken) img.style.filter='brightness(.42) saturate(.85) contrast(1.15) drop-shadow(0 2px 1px #0005)';
     return img;
   }
   const span=document.createElement('span');
