@@ -47,15 +47,16 @@
             <div class="player"><span class="avatar avatar-dark" id="top-avatar"><svg><use href="#i-user"/></svg></span><div><strong id="top-name">Чёрные</strong><small id="top-role">Локальная игра</small></div></div>
             <div class="time" id="top-time" hidden></div>
           </div>
-          <div class="board-frame"><div class="board-stage"><div id="board" class="board" aria-label="Шахматная доска"></div><div id="board-event" class="board-event" role="status" aria-live="polite" hidden></div><svg id="board-overlay" viewBox="0 0 800 800" aria-hidden="true"></svg></div></div>
+          <div class="board-frame"><div class="board-stage"><div id="board" class="board" aria-label="Шахматная доска"></div><div id="board-event" class="board-event" role="status" aria-live="polite" hidden></div><div id="match-intro" class="match-intro" hidden aria-live="polite"></div><svg id="board-overlay" viewBox="0 0 800 800" aria-hidden="true"></svg></div></div>
           <div class="player-bar">
             <div class="player"><span class="avatar avatar-light" id="bottom-avatar"><svg><use href="#i-user"/></svg></span><div><strong id="bottom-name">Белые</strong><small id="bottom-role">Локальная игра</small></div></div>
             <div class="time" id="bottom-time" hidden></div>
           </div>
           <div class="board-actions">
             <button id="online-open" class="primary"><svg><use href="#i-link"/></svg>Онлайн</button>
-            <button id="draw-toggle" class="secondary" aria-pressed="false">↗ Метки</button>
-            <button id="flip" class="secondary" aria-label="Повернуть доску"><svg><use href="#i-flip"/></svg><span>Поворот</span></button>
+            <button id="draw-toggle" class="secondary" aria-pressed="false" title="Рисовать стрелки и отмечать клетки">↗ Стрелки</button>
+            <button id="classify-live-move" class="secondary" title="Оценить последний ход" hidden>✦ Оценить ход</button>
+            <button id="flip" class="secondary" aria-label="Повернуть доску"><svg><use href="#i-flip"/></svg><span>Повернуть</span></button>
           </div>
           <div id="draw-tools" class="draw-tools" hidden>
             <p>Выбери цвет для стрелки или значок для отметки клетки.</p>
@@ -85,7 +86,7 @@
             <button id="reset" class="secondary"><svg><use href="#i-refresh"/></svg>Начать заново</button>
             <button id="pgn-open" class="secondary">PGN · Импорт и экспорт</button>
             <div id="ready-box" class="turn-card" hidden><div><strong>Подтверди готовность</strong><small id="ready-count"></small></div><button id="ready-btn" class="primary">Готов</button></div>
-            <div id="engine-box" class="engine-box" hidden><button id="engine-toggle" class="secondary">Подсказка Stockfish</button><output id="engine-result" hidden></output></div>
+            <div id="engine-box" class="engine-box" hidden><button id="engine-toggle" class="secondary">Stockfish · анализ</button><small class="muted">Видно только тебе. В рейтинговой партии доступен после её завершения.</small><output id="engine-result" hidden></output></div>
             <button id="local-mode" class="secondary" hidden>Локальная доска</button>
             <button id="resume" class="secondary" hidden>Вернуться к партии</button>
             <button id="cancel-room" class="secondary danger" hidden>Закрыть комнату</button>
@@ -119,6 +120,7 @@
           <div class="progress-top"><span id="level-name"></span><span id="xp-total"></span></div>
           <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
           <small id="xp-next"></small>
+          <div class="season-pass"><div class="season-pass-heading"><strong>Сезонный пропуск</strong><span id="pass-level"></span></div><div id="season-track" class="season-track"></div><small class="season-caption">Награды открываются за XP, без оплаты.</small></div>
         </div>
         <p id="stats" class="muted">Войди в аккаунт для просмотра статистики.</p>
       </div>
@@ -216,7 +218,7 @@
   </dialog>
   <dialog id="classify-dialog" class="sheet">
     <div class="sheet-head"><h2>Оценка хода</h2><button id="close-classify" class="secondary" aria-label="Закрыть">×</button></div>
-    <p class="muted">Личная отметка выбранного хода.</p><div id="classification-options" class="classification-options"></div>
+    <p class="muted">Выбери оценку. Метки и стрелки видны на твоём экране.</p><div id="classification-options" class="classification-options"></div>
   </dialog>
   <dialog id="pgn-dialog" class="sheet">
     <div class="sheet-head"><h2>Партия PGN</h2><button id="pgn-close" class="secondary" aria-label="Закрыть">×</button></div>
