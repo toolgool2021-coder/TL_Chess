@@ -547,8 +547,9 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 @media(prefers-reduced-motion:reduce){.admin-rgb-name{background-position:50% 0}.demo-land-ring,.demo-event.play-event{animation:none}.effect-demo-piece{transition:none}}
 
 /* Premoves: clear visual queue state without adding another toolbar row. */
-.square.premove-source::before,.square.premove-target::before{content:"";position:absolute;inset:7%;z-index:1;border:2px dashed #3f9fe9;border-radius:12%;pointer-events:none;box-shadow:0 0 14px #42aaff55}
-.square.premove-target::before{inset:12%;border-style:solid;border-color:#63c5ff;background:#49aef22b;animation:premove-pulse 1.2s ease-in-out infinite alternate}
+.square.premove-source::before,.square.premove-target::before{content:"";position:absolute;inset:7%;z-index:1;border:2px dashed #3f9fe9;border-radius:12%;pointer-events:none;box-shadow:0 0 10px #42aaff35}
+.square.premove-target::before{inset:12%;border-style:solid;border-color:#63c5ff;background:#49aef21b;box-shadow:inset 0 0 16px #49aef21e,0 0 11px #42aaff35}
+.square.premove-preview-target .chess-piece{animation:premove-preview-land .2s cubic-bezier(.2,.75,.25,1) both}
 .premove-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0 2px;padding:10px 12px;border:1px solid #56a9e57a;border-radius:12px;background:linear-gradient(115deg,#172b3d,#242238);box-shadow:inset 3px 0 #58b9ff,0 8px 22px #08091440}
 .premove-head{min-width:0;flex:1}
 .premove-banner strong,.premove-banner small{display:block}
@@ -568,7 +569,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 .room-card strong,.room-card small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.room-card strong{font-size:14px}.room-card small{margin-top:4px;color:var(--muted);font-size:12px}
 .rooms .room-join{width:auto;min-width:88px;min-height:36px;margin:0;padding:7px 16px;flex:none;white-space:nowrap}.room-empty{padding:14px;border:1px dashed var(--line);border-radius:12px}
 @keyframes room-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-@keyframes premove-pulse{to{box-shadow:0 0 20px #42aaff90;filter:brightness(1.18)}}
+@keyframes premove-preview-land{from{opacity:.4;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
 
 /* Finish the play surface with deliberate spacing and quiet motion. */
 .page-heading h1{letter-spacing:-1.7px}
@@ -581,7 +582,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 .game-panel{backdrop-filter:blur(12px)}
 .panel-section{transition:border-color .2s ease}
 .panel-section[open]{border-color:#725f9d}
-@media(prefers-reduced-motion:reduce){.square.premove-target::before{animation:none}.player .avatar{transition:none}}
+@media(prefers-reduced-motion:reduce){.square.premove-preview-target .chess-piece{animation:none}.player .avatar{transition:none}}
 .result-fx::before,.result-fx::after{content:"";position:absolute;left:50%;top:50%;width:min(58vw,440px);aspect-ratio:1;border-radius:50%;border:2px solid #d7bdff88;box-shadow:0 0 28px #a77bff66,inset 0 0 28px #a77bff22;transform:translate(-50%,-50%) scale(.15);animation:result-ring 1.5s cubic-bezier(.12,.72,.18,1) both}
 .result-fx::after{width:min(76vw,580px);border-color:#f4d28a66;animation-delay:.16s;animation-duration:1.9s}
 .result-fx.result-win::before{border-color:#ffe29b99;box-shadow:0 0 34px #ffc45c88,inset 0 0 30px #ffc45c22}

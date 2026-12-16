@@ -56,7 +56,7 @@ function showPremove() {
   banner.hidden=!active;list.replaceChildren();
   if(!active) return;
   $('premove-title').textContent=premoves.length===1?'Премув':'Варианты премува · '+premoves.length;
-  $('premove-label').textContent='Первый легальный вариант выполнится сразу после ответа соперника.';
+  $('premove-label').textContent='Предпросмотр варианта '+(premovePreview+1)+'. После ответа сработает первый допустимый.';
   premoves.forEach((p,index)=>{
     const row=document.createElement('div');row.className='premove-option';
     const preview=document.createElement('button');preview.type='button';preview.className='premove-choice';
@@ -448,8 +448,8 @@ function render() {
       (escape ? ' escape-target' : '') +
       (escape?.captured ? ' escape-capture' : '') +
       (selected === sq ? ' selected' : '') + (last && (last.from === sq || last.to === sq) ? ' last' : '') +
-      (premoves.some(p=>p.id===game?.id&&p.from===sq) ? ' premove-source' : '') +
-      (premoves.some(p=>p.id===game?.id&&p.to===sq) ? ' premove-target' : '') +
+      (selectedPreview?.id===game?.id&&selectedPreview.from===sq ? ' premove-source' : '') +
+      (selectedPreview?.id===game?.id&&selectedPreview.to===sq ? ' premove-target' : '') +
       (selectedPreview?.from===sq ? ' premove-preview-source' : '') +
       (selectedPreview?.to===sq ? ' premove-preview-target' : '') +
       (hintMove && (hintMove.slice(0,2)===sq || hintMove.slice(2,4)===sq) ? ' hint-square' : '') + (target && prefs.legal ? ' target' : '') + (target?.captured && prefs.legal ? ' capture' : '');
@@ -507,7 +507,7 @@ function render() {
   const resultText=outcome==='draw' ? 'Ничья' : outcome==='white' ? 'Победили белые' : outcome==='black' ? 'Победили чёрные' : 'Партия завершена';
   $('status').textContent = game?.status === 'review' ? 'Проверка fair-play' : game?.status === 'ready' ? 'Ожидание готовности' : game?.status === 'cancelled' ? 'Комната закрыта' : waiting ? 'Ожидание соперника' : finished ? resultText : king ? 'Шах' : 'Ход ' + (turn === 'w' ? 'белых' : 'чёрных');
   $('status-detail').textContent = finished ? (result?.reason==='checkmate' ? 'Мат' : 'Игра окончена') : king ? 'Король под боем' : waiting ? 'Отправь ссылку сопернику' : game?.status==='ready' ? 'Подтверди готовность' : game?.status==='review' ? 'Партия остановлена до решения администратора.' : selected ? 'Выбери поле для хода' : '';
-  if(premoves.length && premoves[0].id===game?.id && !finished) $('status-detail').textContent='Вариант '+(premovePreview+1)+' · первый легальный сработает после хода';
+  if(premoves.length && premoves[0].id===game?.id && !finished) $('status-detail').textContent='Предпросмотр '+(premovePreview+1)+' · сработает первый допустимый';
   else if(canQueuePremove() && !finished) $('status-detail').textContent=selected?'Выбери поле для варианта':'Выбери фигуру для премува';
   $('turn-indicator').classList.toggle('black', turn === 'b');
   $('turn-indicator').classList.toggle('in-check',!!king && !finished);
