@@ -4,7 +4,9 @@ export const MOVE_EFFECTS=[
   {id:'comet',name:'Комета',description:'Яркий хвост с искрами'},
   {id:'spark',name:'Звёзды',description:'Рассыпающиеся звёздочки'},
   {id:'neon',name:'Неон',description:'Цветная световая полоса'},
-  {id:'ink',name:'Чернила',description:'Тёмные плавные частицы'}
+  {id:'ink',name:'Чернила',description:'Тёмные плавные частицы'},
+  {id:'ribbon',name:'Лента',description:'Переливающийся след по траектории'},
+  {id:'portal',name:'Портал',description:'Фиолетовые искры и вспышка на клетке'}
 ];
 export function effectId(id) {
   return MOVE_EFFECTS.some(e=>e.id===id)?id:'soft';
@@ -22,7 +24,7 @@ export function playTrail(stage,from,to,id,duration=220) {
   const layer=document.createElement('div');layer.className='move-trail trail-'+id;layer.setAttribute('aria-hidden','true');
   stage.append(layer);
   const size=Math.max(4,Math.min(18,stage.getBoundingClientRect().width/48));
-  const count=id==='neon'?12:id==='spark'?14:10;
+  const count=id==='neon'||id==='portal'?16:id==='spark'?18:id==='ribbon'?22:12;
   const animations=[];
   for(const [i,p] of trailPoints(from,to,count).entries()) {
     const el=document.createElement('i');el.className='trail-particle';
@@ -32,7 +34,7 @@ export function playTrail(stage,from,to,id,duration=220) {
     el.style.left=x+'px';el.style.top=y+'px';
     const s=size*(.5+p.t*.7);
     el.style.width=s+'px';el.style.height=s+'px';
-    if(id==='spark') el.textContent='✦';
+    if(id==='spark'||id==='portal') el.textContent=id==='portal'?'✧':'✦';
     layer.append(el);
     const a=el.animate([
       {opacity:0,transform:'translate(-50%,-50%) scale(.35)'},

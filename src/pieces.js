@@ -10,7 +10,13 @@ export const BUILTIN_SKINS=[
   {id:'ruby',name:'Рубин'},
   {id:'outline',name:'Контур'},
   {id:'graphite',name:'Графит'},
-  {id:'amethyst',name:'Аметист'}
+  {id:'amethyst',name:'Аметист'},
+  {id:'nebula',name:'Туманность'},
+  {id:'glitch',name:'Глитч'},
+  {id:'toxic',name:'Токсин'},
+  {id:'hologram',name:'Голограмма'},
+  {id:'obsidian',name:'Обсидиан'},
+  {id:'gold',name:'Золото'}
 ];
 export function skinName(id) {
   return BUILTIN_SKINS.find(s=>s.id===id)?.name || (id==='blue'?'Синий':id.replace(/[_-]/g,' '));
@@ -59,7 +65,7 @@ export function pieceImage(piece,selected='classic',ownColor=null) {
   if(art) {
     const img=document.createElement('img');
     img.src=art.url;img.alt='';img.draggable=false;
-    img.className='chess-piece'+(art.blackFilter?' classic-black':'')+(art.ornamentBlack?' ornament-black':'')+(art.darken?' custom-dark':'')+(builtin && ['outline','graphite','amethyst'].includes(skin)?' art-style-'+skin:'');
+    img.className='chess-piece'+(art.blackFilter?' classic-black':'')+(art.ornamentBlack?' ornament-black':'')+(art.darken?' custom-dark':'')+(builtin && !['classic','sapphire','ruby'].includes(skin)?' art-style-'+skin:'');
     if(art.darken) img.style.filter='brightness(.42) saturate(.85) contrast(1.15) drop-shadow(0 2px 1px #0005)';
     return img;
   }

@@ -8,7 +8,8 @@ export function playResultEffect(stage,kind,style) {
   const count=style==='stars'||style==='rain'?28:style==='royal'?20:12;
   for(let i=0;i<count;i++) {
     const p=document.createElement('i');p.className='result-particle';
-    p.textContent=style==='royal'?'♛':style==='stars'?'✦':style==='rain'?'·':'';
+    const symbol={royal:'♛',stars:'✦',prism:'◆',burst:'✧',aurora:'✦',rain:'·',frost:'❄',ash:'·',void:'●'}[style]||'';
+    p.textContent=symbol;
     const x=(i*73%101)/100*width, y=(i*37%71)/100*height;
     p.style.left=x+'px';p.style.top=y+'px';layer.append(p);
     const dy=win?height*(.15+(i%5)*.045):height*.12;

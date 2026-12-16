@@ -29,6 +29,7 @@ const myColor=()=>ownPieceColor(game,user?.uid,!!game && reviewing?.id===game.id
 let trail=effectId(localStorage.getItem('tl-chess-trail'));
 let winStyle=localStorage.getItem('tl-chess-win') || 'glow',lossStyle=localStorage.getItem('tl-chess-loss') || 'fade';
 const xp=()=>user?.profile?.xp||0;
+const rewardUnlocked=key=>user?.uid===ADMIN_UID||unlocked(key,xp());
 const prefs={sound:localStorage.getItem('tl-chess-sound')!=='off',
   coords:localStorage.getItem('tl-chess-coords')!=='off',legal:localStorage.getItem('tl-chess-legal')!=='off'};
 let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null;
@@ -148,6 +149,7 @@ function setupAppearance() {
     art.setAttribute('aria-hidden','true');
     const button=choiceButton(theme.id,theme.name,art);
     button.onclick=()=>{
+      if(!rewardUnlocked('board:'+theme.id)) return;
       myBoard=theme.id;localStorage.setItem('tl-chess-board',myBoard);
       if(user) client.request('appearance',{boardTheme:myBoard}).then(()=>{user.profile.boardTheme=myBoard;}).catch(report);
       applyBoardTheme(document.querySelector('.board-frame'),myBoard);updateAppearancePreview();render();
@@ -162,7 +164,7 @@ function setupAppearance() {
     }
     const button=choiceButton(id,skinName(id),art);
     button.onclick=()=>{
-      if(!unlocked('skin:'+id,xp())) return;
+      if(!rewardUnlocked('skin:'+id)) return;
       mySkin=id;localStorage.setItem('tl-chess-my-skin',mySkin);
       updateAppearancePreview();render();
     };
@@ -171,13 +173,18 @@ function setupAppearance() {
   updateAppearancePreview();
 }
 function applyRewardPreferences() {
+  const savedBoard=user?.profile?.boardTheme||localStorage.getItem('tl-chess-board')||'lavender';
+  myBoard=boardTheme(savedBoard).id;
+  if(!rewardUnlocked('board:'+myBoard)) myBoard='lavender';
+  localStorage.setItem('tl-chess-board',myBoard);
+  applyBoardTheme(document.querySelector('.board-frame'),myBoard);
   const skin=localStorage.getItem('tl-chess-my-skin') || 'classic';
-  mySkin=skins.includes(skin) && unlocked('skin:'+skin,xp()) ? skin : 'classic';
+  mySkin=skins.includes(skin) && rewardUnlocked('skin:'+skin) ? skin : 'classic';
   const t=effectId(localStorage.getItem('tl-chess-trail'));
-  trail=unlocked('trail:'+t,xp())?t:'soft';
+  trail=rewardUnlocked('trail:'+t)?t:'soft';
   const w=localStorage.getItem('tl-chess-win') || 'glow',l=localStorage.getItem('tl-chess-loss') || 'fade';
-  winStyle=RESULT_EFFECTS.win.some(e=>e.id===w) && unlocked('win:'+w,xp())?w:'glow';
-  lossStyle=RESULT_EFFECTS.loss.some(e=>e.id===l) && unlocked('loss:'+l,xp())?l:'fade';
+  winStyle=RESULT_EFFECTS.win.some(e=>e.id===w) && rewardUnlocked('win:'+w)?w:'glow';
+  lossStyle=RESULT_EFFECTS.loss.some(e=>e.id===l) && rewardUnlocked('loss:'+l)?l:'fade';
 }
 function demoTrail() {
   const stage=$('effect-demo'),piece=$('demo-piece');
@@ -189,8 +196,14 @@ function demoTrail() {
     {transform:'translate(calc(-50% + '+(to.x-from.x)+'px),-50%)'}],{duration:550,easing:'linear'});
 }
 function refreshRewards() {
+  for(const b of $('board-themes').children) {
+    const key='board:'+b.dataset.id,locked=!rewardUnlocked(key);
+    b.disabled=locked;b.classList.toggle('locked',locked);
+    b.querySelector('.reward-lock')?.remove();
+    if(locked) {const label=document.createElement('span');label.className='reward-lock';label.textContent='Уровень '+requiredLevel(key);b.append(label);}
+  }
   for(const b of $('piece-skins').children) {
-    const key='skin:'+b.dataset.id,locked=!unlocked(key,xp());
+    const key='skin:'+b.dataset.id,locked=!rewardUnlocked(key);
     b.disabled=locked;b.classList.toggle('locked',locked);
     b.querySelector('.reward-lock')?.remove();
     if(locked) {const label=document.createElement('span');label.className='reward-lock';label.textContent='Уровень '+requiredLevel(key);b.append(label);}
@@ -200,7 +213,7 @@ function refreshRewards() {
   function choices(container,items,category,current,select) {
     const el=$(container);el.replaceChildren();
     for(const item of items) {
-      const key=category+':'+item.id,locked=!unlocked(key,xp()),b=document.createElement('button');
+      const key=category+':'+item.id,locked=!rewardUnlocked(key),b=document.createElement('button');
       b.className='effect-choice'+(locked?' locked':'');b.disabled=locked;
       b.setAttribute('aria-pressed',String(current===item.id));
       const name=document.createElement('strong');name.textContent=item.name;b.append(name);
@@ -222,11 +235,12 @@ function refreshRewards() {
 }
 function updateSeasonPass() {
   const level=levelFor(xp()).level;
-  $('pass-level').textContent='Уровень '+level;
+  $('pass-level').textContent=user?.uid===ADMIN_UID?'Все награды открыты':'Уровень '+level;
   const track=$('season-track');track.replaceChildren();
   for(const tier of PASS_TIERS) {
-    const item=document.createElement('div');item.className='season-tier'+(level>=tier.level?' unlocked':'');
-    const marker=document.createElement('span');marker.className='season-tier-marker';marker.textContent=level>=tier.level?'✓':tier.level;
+    const open=user?.uid===ADMIN_UID||level>=tier.level;
+    const item=document.createElement('div');item.className='season-tier'+(open?' unlocked':'');
+    const marker=document.createElement('span');marker.className='season-tier-marker';marker.textContent=open?'✓':tier.level;
     const label=document.createElement('small');label.textContent=tier.name;
     item.append(marker,label);track.append(item);
   }
