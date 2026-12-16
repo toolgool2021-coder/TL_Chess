@@ -46,7 +46,7 @@ export function boardTools({board,overlay,getContext,onChange}) {
       return;
     }
     const id=engine?'arrow-engine':'arrow-'+a.color;
-    overlay.append(node('path',{d:arrowPath(a.from,a.to,flipped),fill:'none',stroke:c,'stroke-width':engine?14:18,
+    overlay.append(node('path',{d:arrowPath(a.from,a.to,flipped),fill:'none',stroke:c,'stroke-width':engine?11:12,
       'stroke-linecap':'round','stroke-linejoin':'round','marker-end':'url(#'+id+')',opacity:engine?.95:.78}));
   }
   function badge(id,square,flipped) {
@@ -64,7 +64,7 @@ export function boardTools({board,overlay,getContext,onChange}) {
   function render() {
     const ctx=getContext(),defs=node('defs');
     for(const [name,c] of [...Object.entries(ARROW_COLORS),['engine','#41d38a']]) {
-      const m=node('marker',{id:'arrow-'+name,viewBox:'0 0 12 12',refX:10,refY:6,markerWidth:3.2,markerHeight:3.2,orient:'auto',markerUnits:'strokeWidth'});
+      const m=node('marker',{id:'arrow-'+name,viewBox:'0 0 12 12',refX:10,refY:6,markerWidth:2,markerHeight:2,orient:'auto',markerUnits:'strokeWidth'});
       m.append(node('path',{d:'M 0 0 L 12 6 L 0 12 L 3 6 Z',fill:c}));defs.append(m);
     }
     overlay.replaceChildren(defs);

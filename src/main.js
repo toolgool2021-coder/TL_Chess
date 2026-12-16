@@ -66,7 +66,7 @@ function engineAllowed() {
 }
 const tools=boardTools({board:$('board'),overlay:$('board-overlay'),getContext:()=>{
   const ply=currentPly(),m=allMoves()[ply-1];
-  return {key:markKey()+':'+position().fen(),flipped,hint:engineAllowed()?hintMove:'',mark:marks.get(markKey()+':'+ply),last:m?.to};
+  return {key:markKey()+':'+position().fen(),flipped,hint:hintOn&&engineAllowed()?hintMove:'',mark:marks.get(markKey()+':'+ply),last:m?.to};
 }});
 const icon = name => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -479,12 +479,13 @@ function loadPlayerProfiles(g) {
       .catch(()=>playerProfiles.delete(uid));
   }
 }
-function matchIntroCard(name,avatarUrl,theme,label) {
+function matchIntroCard(name,avatarUrl,theme,label,isAdmin=false) {
   const card=document.createElement('div');card.className='match-intro-card';
   const sample=document.createElement('div');sample.className='match-intro-board';applyBoardTheme(sample,theme);
   const identity=document.createElement('div');identity.className='match-intro-identity';
   const avatar=document.createElement('span');avatar.className='match-intro-avatar';setAvatar(avatar,avatarUrl);
   const text=document.createElement('div'),who=document.createElement('strong'),caption=document.createElement('small');
+  who.classList.toggle('admin-rgb-name',isAdmin);
   who.textContent=name;caption.textContent=label;text.append(who,caption);identity.append(avatar,text);
   card.append(sample,identity);return card;
 }
@@ -493,8 +494,8 @@ function refreshMatchIntro(g) {
   const mySide=g.white===user?.uid?'white':'black',opSide=mySide==='white'?'black':'white';
   const opponentUid=g[opSide],opponent=playerProfiles.get(opponentUid)||{};
   const mine=user?.profile||{};
-  const opponentCard=matchIntroCard(g[opSide+'Name']||'Соперник',opponent.avatarUrl,opponent.boardTheme||'lavender','СОПЕРНИК');
-  const selfCard=matchIntroCard(mine.name||'Ты',mine.avatarUrl,mine.boardTheme||myBoard,'ТВОЯ ДОСКА');
+  const opponentCard=matchIntroCard(g[opSide+'Name']||'Соперник',opponent.avatarUrl,opponent.boardTheme||'lavender','СОПЕРНИК',opponentUid===ADMIN_UID);
+  const selfCard=matchIntroCard(mine.name||'Ты',mine.avatarUrl,mine.boardTheme||myBoard,'ТВОЯ ДОСКА',user?.uid===ADMIN_UID);
   const vs=document.createElement('span');vs.className='match-intro-vs';vs.textContent='VS';
   overlay.replaceChildren(opponentCard,vs,selfCard);
 }
@@ -769,13 +770,17 @@ $('accept-claim').onclick=()=>run(()=>client.request('accept_claim',{id:gameId})
 function profileDisplay() {
   $('admin-nav').hidden=user?.uid!==ADMIN_UID;
   if(user?.uid!==ADMIN_UID) stopHint();
-  $('auth-state').textContent=user ? 'Выполнен вход · '+user.profile.name :
-    authMode==='register'?'Создай аккаунт, чтобы сохранить рейтинг и прогресс.':'Войди, чтобы играть онлайн и сохранять рейтинг.';
+  if(user) {
+    const state=$('auth-state'),name=document.createElement('span');
+    name.textContent=user.profile.name;name.classList.toggle('admin-rgb-name',user.uid===ADMIN_UID);
+    state.replaceChildren(document.createTextNode('Выполнен вход · '),name);
+  } else $('auth-state').textContent=authMode==='register'?'Создай аккаунт, чтобы сохранить рейтинг и прогресс.':'Войди, чтобы играть онлайн и сохранять рейтинг.';
   $('auth-form').hidden=!!user; $('google-login').hidden=!!user; $('logout').hidden=!user;
   $('identity-surface').hidden=!user;
   $('profile-display-name').textContent=user ? user.profile.name : 'Гость';
   $('profile-display-name').classList.toggle('admin-rgb-name',user?.uid===ADMIN_UID);
   $('profile-handle').textContent=user?.profile.username ? '@'+user.profile.username : '';
+  $('profile-handle').classList.toggle('admin-rgb-name',user?.uid===ADMIN_UID);
   setAvatar($('profile-avatar'),user?.profile.avatarUrl);
   $('profile-progress').hidden=!user;
   if(user) {
@@ -803,7 +808,9 @@ function refreshLeaders() {
       const li=document.createElement('li'), n=document.createElement('span'), r=document.createElement('b');
       const avatar=document.createElement('span');avatar.className='leader-avatar';
       setAvatar(avatar,p.avatarUrl);
-      n.textContent=p.name;
+      const displayName=document.createElement('strong');displayName.textContent=p.name;
+      displayName.classList.toggle('admin-rgb-name',user?.uid===ADMIN_UID&&p.username===user?.profile?.username);
+      n.append(displayName);
       if(p.username) {const handle=document.createElement('small');handle.textContent='@'+p.username;n.append(handle);}
       r.textContent=p.rating; li.append(avatar,n,r); return li;
     }));
