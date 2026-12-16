@@ -98,6 +98,75 @@ export function createChessClient() {
       await updateDoc(ref('profiles',uid),changes);
       return changes;
     }
+    if(action==='friend_status') {
+      if(!d.uid||d.uid===uid) return {state:'self'};
+      const pair=[uid,d.uid].sort().join('_');
+      const [friend,outgoing,incoming]=await Promise.all([
+        getDoc(ref('friendships',pair)),getDoc(ref('friendRequests',uid+'_'+d.uid)),getDoc(ref('friendRequests',d.uid+'_'+uid))
+      ]);
+      if(friend.exists()) return {state:'friends'};
+      if(incoming.exists()&&incoming.data().status==='pending') return {state:'incoming'};
+      if(outgoing.exists()&&outgoing.data().status==='pending') return {state:'outgoing'};
+      return {state:'none'};
+    }
+    if(action==='friend_request') {
+      if(!d.uid||d.uid===uid) fail('Нельзя добавить этот аккаунт в друзья.');
+      const pair=[uid,d.uid].sort().join('_'),requestRef=ref('friendRequests',uid+'_'+d.uid);
+      await runTransaction(db,async tx=>{
+        const [friend,target,oldRequest]=await Promise.all([tx.get(ref('friendships',pair)),tx.get(ref('profiles',d.uid)),tx.get(requestRef)]);
+        if(!target.exists()) fail('Игрок не найден.');
+        if(friend.exists()) fail('Вы уже в друзьях.');
+        const record={from:uid,to:d.uid,status:'pending',createdAt:stamp()};
+        if(oldRequest.exists()&&oldRequest.data().status==='pending') fail('Запрос уже отправлен.');
+        if(oldRequest.exists()) tx.update(requestRef,record); else tx.set(requestRef,record);
+      }); return;
+    }
+    if(action==='friend_accept'||action==='friend_reject') {
+      const requestRef=ref('friendRequests',d.id);
+      await runTransaction(db,async tx=>{
+        const snap=await tx.get(requestRef);if(!snap.exists()) fail('Запрос уже недоступен.');
+        const request=snap.data();if(request.to!==uid||request.status!=='pending') fail('Запрос уже обработан.');
+        if(action==='friend_accept') {
+          const pair=[request.from,request.to].sort().join('_'),friendRef=ref('friendships',pair);
+          tx.update(requestRef,{status:'accepted'});
+          tx.set(friendRef,{users:[request.from,request.to].sort(),createdAt:stamp()});
+        } else tx.update(requestRef,{status:'rejected'});
+      }); return;
+    }
+    if(action==='friend_remove') {
+      const pair=[uid,d.uid].sort().join('_');
+      const snap=await getDoc(ref('friendships',pair));
+      if(snap.exists()) await runTransaction(db,async tx=>{const fresh=await tx.get(ref('friendships',pair));if(fresh.exists()&&fresh.data().users.includes(uid))tx.delete(ref('friendships',pair));});
+      return;
+    }
+    if(action==='friend_list') {
+      const [friends,incoming]=await Promise.all([
+        getDocs(query(collection(db,'friendships'),where('users','array-contains',uid),limit(100))),
+        getDocs(query(collection(db,'friendRequests'),where('to','==',uid),where('status','==','pending'),limit(50)))
+      ]);
+      const friendIds=friends.docs.map(s=>s.data().users.find(x=>x!==uid)).filter(Boolean);
+      const profiles=await Promise.all(friendIds.map(async id=>({uid:id,profile:await publicProfile(id)})));
+      return {friends:profiles.filter(x=>x.profile),incoming:incoming.docs.map(s=>({...s.data(),id:s.id}))};
+    }
+    if(action==='game_invite') {
+      if(!d.gameId||!d.uid||d.uid===uid) fail('Выбери друга для приглашения.');
+      const gameRef=ref('games',d.gameId),inviteRef=ref('gameInvites',id24());
+      await runTransaction(db,async tx=>{
+        const [g,friend]=await Promise.all([tx.get(gameRef),tx.get(ref('friendships',[uid,d.uid].sort().join('_')))]);
+        if(!friend.exists()) fail('Приглашать можно только друзей.');
+        if(!g.exists()||g.data().white!==uid||g.data().status!=='waiting') fail('Создай комнату перед приглашением.');
+        tx.set(inviteRef,{gameId:d.gameId,from:uid,to:d.uid,status:'pending',createdAt:stamp()});
+      }); return;
+    }
+    if(action==='game_invite_accept'||action==='game_invite_reject') {
+      const inviteRef=ref('gameInvites',d.id);
+      await runTransaction(db,async tx=>{
+        const snap=await tx.get(inviteRef);if(!snap.exists()) fail('Приглашение уже недоступно.');
+        const invite=snap.data();if(invite.to!==uid||invite.status!=='pending') fail('Приглашение уже обработано.');
+        tx.update(inviteRef,{status:action==='game_invite_accept'?'accepted':'rejected'});
+      });
+      return action==='game_invite_accept'?{gameId:(await getDoc(inviteRef)).data().gameId}:null;
+    }
     if (action==='lobby') {
       const s=await getDocs(query(collection(db,'games'),where('status','==','waiting'),where('visibility','==','public'),limit(50)));
       return s.docs.map(x=>({...x.data(),id:x.id})).filter(x=>x.white!==uid);
@@ -214,8 +283,11 @@ export function createChessClient() {
       if(!auth.currentUser) { error?.(); return; }
       if(cancelled) return;
       const uid=auth.currentUser.uid;
-      stop=onSnapshot(query(collection(db,'games'),where('status','==','waiting'),where('visibility','==','public'),limit(50)),s=>
-        callback(s.docs.map(x=>({...x.data(),id:x.id})).filter(x=>x.white!==uid)),error);
+      let waiting=[],active=[];
+      const emit=()=>callback([...waiting,...active].filter(x=>x.white!==uid&&x.black!==uid));
+      const a=onSnapshot(query(collection(db,'games'),where('status','==','waiting'),where('visibility','==','public'),limit(50)),s=>{waiting=s.docs.map(x=>({...x.data(),id:x.id}));emit();},error);
+      const b=onSnapshot(query(collection(db,'games'),where('status','==','active'),where('visibility','==','public'),limit(50)),s=>{active=s.docs.map(x=>({...x.data(),id:x.id}));emit();},error);
+      stop=()=>{a();b();};
     }).catch(error);
     return ()=>{cancelled=true;stop();};
   }
@@ -265,5 +337,13 @@ export function createChessClient() {
     }
   }
   async function metric(event) { if(analyticsEnabled && analytics) logEvent(analytics,event); }
-  return {signIn,login,onUser,request,publicProfile,watchGame,watchLobby,rankFor,gameHistory,watchLeaderboard,reports,liveGames,analyticsConsent,metric};
+  function watchInvites(callback,error) {
+    let stop=()=>{},cancelled=false;
+    ready.then(()=>{
+      if(!auth.currentUser){error?.();return;} if(cancelled)return;
+      stop=onSnapshot(query(collection(db,'gameInvites'),where('to','==',auth.currentUser.uid),where('status','==','pending'),limit(20)),s=>callback(s.docs.map(x=>({...x.data(),id:x.id}))),error);
+    }).catch(error);
+    return ()=>{cancelled=true;stop();};
+  }
+  return {signIn,login,onUser,request,publicProfile,watchGame,watchLobby,watchInvites,rankFor,gameHistory,watchLeaderboard,reports,liveGames,analyticsConsent,metric};
 }

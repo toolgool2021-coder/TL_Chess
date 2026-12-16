@@ -95,6 +95,7 @@
             <button id="local-mode" class="secondary" hidden>Локальная доска</button>
             <button id="resume" class="secondary" hidden>Вернуться к партии</button>
             <button id="cancel-room" class="secondary danger" hidden>Закрыть комнату</button>
+            <button id="invite-friends" class="secondary" hidden>♟ Пригласить друга</button>
             <div id="invite" class="invite" hidden></div>
             <button id="search-shortcut" class="secondary" hidden>Управление поиском</button>
             <div id="draw-controls" class="control-grid" hidden>
@@ -136,6 +137,10 @@
       <div class="surface game-history-panel" id="game-history-panel" hidden>
         <div class="history-panel-head"><div><p class="eyebrow">ТВОИ ПАРТИИ</p><h2>История</h2></div><button id="refresh-history" class="secondary">Обновить</button></div>
         <p id="history-empty" class="muted">Загружаю партии…</p><div id="game-history-list" class="game-history-list"></div>
+      </div>
+      <div class="surface friends-panel" id="friends-panel" hidden>
+        <div class="history-panel-head"><div><p class="eyebrow">ИГРАЙТЕ ВМЕСТЕ</p><h2>Друзья</h2></div><button id="refresh-friends" class="secondary">Обновить</button></div>
+        <div id="friend-requests" class="rooms" aria-live="polite"></div><div id="friend-list" class="rooms" aria-live="polite"></div>
       </div>
       <div class="surface identity-surface" id="identity-surface" hidden>
         <h2>Оформление профиля</h2>
@@ -247,9 +252,18 @@
     <div class="sheet-head"><div><p class="eyebrow">ЖИВЫЕ КОМНАТЫ</p><h2>Открытые партии</h2></div><button id="close-rooms" class="secondary" aria-label="Закрыть">×</button></div>
     <p class="muted">Список обновляется автоматически.</p><div id="live-rooms" class="rooms room-list" role="list" aria-live="polite"></div>
   </dialog>
+  <dialog id="friends-invite-dialog" class="sheet rooms-sheet">
+    <div class="sheet-head"><div><p class="eyebrow">ПРИГЛАСИТЬ В ПАРТИЮ</p><h2>Выбери друга</h2></div><button id="close-friends-invite" class="secondary" aria-label="Закрыть">×</button></div>
+    <div id="friends-invite-list" class="rooms room-list"></div>
+  </dialog>
+  <dialog id="game-invite-dialog" class="sheet rooms-sheet">
+    <div class="sheet-head"><div><p class="eyebrow">ПРИГЛАШЕНИЕ</p><h2>Тебя зовут сыграть</h2></div></div>
+    <p id="game-invite-detail" class="muted"></p><div class="control-grid"><button id="accept-game-invite" class="primary">Принять</button><button id="reject-game-invite" class="secondary">Отклонить</button></div>
+  </dialog>
   <dialog id="player-profile-dialog" class="sheet player-profile-sheet">
     <div class="sheet-head"><div><p class="eyebrow">ПРОФИЛЬ ИГРОКА</p><h2 id="public-profile-title">Загрузка…</h2></div><button id="close-player-profile" class="secondary" aria-label="Закрыть">×</button></div>
     <div id="public-profile-content" class="public-profile-content" aria-live="polite"></div>
+    <button id="friend-action" class="primary" hidden></button>
   </dialog>
   <dialog id="classify-dialog" class="sheet">
     <div class="sheet-head"><h2>Оценка хода</h2><button id="close-classify" class="secondary" aria-label="Закрыть">×</button></div>

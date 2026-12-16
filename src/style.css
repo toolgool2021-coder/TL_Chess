@@ -100,7 +100,9 @@ input:not([type=checkbox]),select{background:#171622;color:inherit;border:1px so
 .leader-self{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;margin:10px 0 14px;padding:14px 16px;border:1px solid #ad91ff77;border-radius:14px;background:linear-gradient(115deg,#302541,#201d31);box-shadow:0 8px 24px #110e1d55}
 .leader-self-label{grid-column:1/-1;color:var(--accent);font-size:10px;font-weight:850;letter-spacing:.14em}
 .leader-self>strong{grid-row:2/4;color:#d7c5ff;font-size:24px}.leader-self>b{font-size:15px}.leader-self>span:last-child{color:var(--muted);font-size:12px}
-.leader-profile-link{display:block;border:0;background:transparent;color:inherit;text-align:left;padding:0;cursor:pointer;font:inherit}
+.leader-profile-link{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;border:0;background:transparent;color:inherit;text-align:left;padding:0;cursor:pointer;font:inherit}
+.leader-profile-link strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leader-profile-link .leader-handle{font-size:12px;line-height:1.25;color:var(--muted);font-weight:500;letter-spacing:.015em}
 .leader-profile-link:hover strong,.player-profile-link:hover{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
 .player-profile-link{cursor:pointer;outline-offset:3px}
 .player-profile-sheet{width:min(480px,calc(100% - 24px))}
@@ -111,6 +113,7 @@ input:not([type=checkbox]),select{background:#171622;color:inherit;border:1px so
 .public-profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .public-stat{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(120deg,#252236,#1c1a29)}
 .public-stat small{color:var(--muted);font-size:12px}.public-stat strong{font-size:14px;font-variant-numeric:tabular-nums}
+.friends-panel{overflow:hidden}.friends-panel .history-panel-head h2{margin:0}.friend-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.friend-actions .room-join{min-width:78px}
 .profile-rating-note,.profile-rank-note{margin:12px 0 0;font-size:12px}
 .skin-picker,.check{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .skin-picker img{object-fit:contain}
