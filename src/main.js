@@ -114,6 +114,7 @@ function setView(view, updateHash = true) {
   if (updateHash && location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
 }
 document.querySelectorAll('[data-view]').forEach(el => el.onclick = () => setView(el.dataset.view));
+document.getElementById('login-unlock').onclick=()=>setView('profile');
 document.querySelector('.brand').onclick = e => { e.preventDefault(); setView('play'); };
 window.addEventListener('hashchange', () => setView(location.hash.slice(1), false));
 let myBoard=boardTheme(localStorage.getItem('tl-chess-board')).id;
@@ -129,6 +130,12 @@ function updateAppearancePreview() {
     cells.append(cell);
   }
   board.replaceChildren(cells);
+  const demoPiece=$('demo-piece');
+  if(demoPiece) {
+    const chosen=pieceImage({type:'n',color:'w'},mySkin,'w');
+    chosen.classList.add('effect-demo-art');
+    demoPiece.replaceChildren(chosen);
+  }
   $('preview-label').textContent=boardTheme(myBoard).name+' · '+skinName(mySkin);
   for(const button of $('board-themes').children) button.setAttribute('aria-pressed',String(button.dataset.id===myBoard));
   for(const button of $('piece-skins').children) button.setAttribute('aria-pressed',String(button.dataset.id===mySkin));
@@ -752,6 +759,7 @@ function profileDisplay() {
   }
   if(game) renderPlayerIdentity();
   $('connection').textContent=user?'В сети':'Гость';
+  $('guest-lock-note').hidden=!!user;
   $('connection-dot').classList.toggle('online',!!user);
 }
 function refreshLeaders() {
