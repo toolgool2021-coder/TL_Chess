@@ -6,6 +6,8 @@ const glyphs={
 };
 export const BUILTIN_SKINS=[
   {id:'classic',name:'Классика'},
+  {id:'sapphire',name:'Сапфир'},
+  {id:'ruby',name:'Рубин'},
   {id:'outline',name:'Контур'},
   {id:'graphite',name:'Графит'},
   {id:'amethyst',name:'Аметист'}
@@ -13,6 +15,7 @@ export const BUILTIN_SKINS=[
 export function skinName(id) {
   return BUILTIN_SKINS.find(s=>s.id===id)?.name || (id==='blue'?'Синий':id.replace(/[_-]/g,' '));
 }
+const art=import.meta.glob('../image/pieces/*.{png,webp,svg}',{eager:true,query:'?url',import:'default'});
 const sets=import.meta.glob('../image/pieces/*/*/*.{png,webp,svg}',{eager:true,query:'?url',import:'default'});
 const legacy=import.meta.glob('../image/*_{default,Skin_1}.{png,webp,svg}',{eager:true,query:'?url',import:'default'});
 export function availableSkins() {
@@ -25,21 +28,31 @@ export function availableSkins() {
   return [...ids];
 }
 function findImage(type,color,skin) {
-  const name=names[type], side=color==='w'?'white':'black';
+  const name=names[type],side=color==='w'?'W':'B';
+  const flatName=skin==='classic' ? name+'_'+side+'_default'
+    : skin==='sapphire' ? name+'_'+side+'_Skin_1'
+    : skin==='ruby' ? name+'_Skin_2' : null;
+  if(flatName) {
+    for(const ext of ['png','webp','svg']) {
+      const url=art['../image/pieces/'+flatName+'.'+ext];
+      if(url) return {url,darken:skin==='ruby'&&color==='b'};
+    }
+  }
+  const sideName=color==='w'?'white':'black';
   for(const ext of ['png','webp','svg']) {
-    const url=sets['../image/pieces/'+skin+'/'+side+'/'+name+'.'+ext];
-    if(url) return {url,blackFilter:false};
+    const url=sets['../image/pieces/'+skin+'/'+sideName+'/'+name+'.'+ext];
+    if(url) return {url};
   }
   if(skin==='blue' && color==='b') {
     for(const ext of ['png','webp','svg']) {
       const url=legacy['../image/'+name+'_Skin_1.'+ext];
-      if(url) return {url,blackFilter:false};
+      if(url) return {url};
     }
   }
   if(skin==='classic') {
     for(const ext of ['png','webp','svg']) {
       const url=legacy['../image/'+name+'_default.'+ext];
-      if(url) return {url,blackFilter:color==='b'};
+      if(url) return {url,darken:color==='b'};
     }
   }
   return null;
@@ -51,7 +64,8 @@ export function pieceImage(piece,selected='classic',ownColor=null) {
   if(art) {
     const img=document.createElement('img');
     img.src=art.url;img.alt='';img.draggable=false;
-    img.className='chess-piece'+(art.blackFilter?' classic-black':'')+(builtin && skin!=='classic'?' art-style-'+skin:'');
+    img.className='chess-piece'+(art.darken?' custom-dark':'')+(builtin && ['outline','graphite','amethyst'].includes(skin)?' art-style-'+skin:'');
+    if(art.darken) img.style.filter='brightness(.42) saturate(.85) contrast(1.15) drop-shadow(0 2px 1px #0005)';
     return img;
   }
   const span=document.createElement('span');
