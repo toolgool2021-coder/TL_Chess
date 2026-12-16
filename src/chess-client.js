@@ -36,7 +36,7 @@ function decoded(id,g) {
   return {...g,id,fen:chess.fen(),san,result:resultForPosition(chess),remaining,lastMoveAt:ms(g.turnAt),readyAtMs:ms(g.readyAt)};
 }
 function initialProfile(uid) {
-  return {name:'Игрок '+uid.slice(0,6),rating:uid===ADMIN_UID?1500:700,games:0,wins:0,draws:0,losses:0,ratedAllowed:true,lastRatedGame:'',xp:0};
+  return {name:'Игрок '+uid.slice(0,6),rating:uid===ADMIN_UID?1500:700,games:0,wins:0,draws:0,losses:0,ratedAllowed:true,lastRatedGame:'',xp:0,boardTheme:'lavender'};
 }
 export function createChessClient() {
   let analytics, analyticsEnabled = false;
@@ -88,6 +88,12 @@ export function createChessClient() {
         tx.update(profileRef,{name:d.name,username,avatarUrl});
       });
       return (await getDoc(profileRef)).data();
+    }
+    if(action==='appearance') {
+      const themes=['lavender','wood','forest','ocean','sand','slate','rose','mint','cherry','ice','olive','coffee','indigo','pearl','plum','copper'];
+      if(!themes.includes(d.boardTheme)) fail('Неизвестная тема доски.');
+      await updateDoc(ref('profiles',uid),{boardTheme:d.boardTheme});
+      return {boardTheme:d.boardTheme};
     }
     if (action==='lobby') {
       const s=await getDocs(query(collection(db,'games'),where('status','==','waiting'),where('visibility','==','public'),limit(50)));
