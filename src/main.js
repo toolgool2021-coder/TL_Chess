@@ -32,7 +32,7 @@ const xp=()=>user?.profile?.xp||0;
 const rewardUnlocked=key=>user?.uid===ADMIN_UID||unlocked(key,xp());
 const prefs={sound:localStorage.getItem('tl-chess-sound')!=='off',
   coords:localStorage.getItem('tl-chess-coords')!=='off',legal:localStorage.getItem('tl-chess-legal')!=='off'};
-let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null;
+let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null, authMode='login';
 const playerProfiles=new Map();
 let historyPly=null, lastEventKey='', eventTimer, settling=false, matchIntroGame='';
 const marks=new Map();
@@ -737,7 +737,8 @@ $('accept-claim').onclick=()=>run(()=>client.request('accept_claim',{id:gameId})
 function profileDisplay() {
   $('admin-nav').hidden=user?.uid!==ADMIN_UID;
   if(user?.uid!==ADMIN_UID) stopHint();
-  $('auth-state').textContent=user ? 'Выполнен вход · '+user.profile.name : 'Войди, чтобы играть онлайн и сохранять рейтинг.';
+  $('auth-state').textContent=user ? 'Выполнен вход · '+user.profile.name :
+    authMode==='register'?'Создай аккаунт, чтобы сохранить рейтинг и прогресс.':'Войди, чтобы играть онлайн и сохранять рейтинг.';
   $('auth-form').hidden=!!user; $('google-login').hidden=!!user; $('logout').hidden=!user;
   $('identity-surface').hidden=!user;
   $('profile-display-name').textContent=user ? user.profile.name : 'Гость';
@@ -782,16 +783,39 @@ client.onUser((u,e)=>{
   else { $('leaders').replaceChildren(); $('leader-empty').hidden=false; $('leader-empty').textContent='Войди в аккаунт, чтобы увидеть рейтинг.'; }
   if(e) report(e);
 });
-async function login(method) {
-  await client.login(method,$('email').value.trim(),$('password').value);
-  $('password').value=''; notice();
+function setAuthMode(mode) {
+  authMode=mode==='register'?'register':'login';
+  const registering=authMode==='register';
+  $('auth-title').textContent=registering?'Создание аккаунта':'Вход в аккаунт';
+  $('auth-submit').textContent=registering?'Создать аккаунт':'Войти';
+  $('password').autocomplete=registering?'new-password':'current-password';
+  $('password-confirm-wrap').hidden=!registering;
+  $('password-confirm').required=registering;
+  $('auth-login-tab').classList.toggle('active',!registering);
+  $('auth-register-tab').classList.toggle('active',registering);
+  $('auth-login-tab').setAttribute('aria-selected',String(!registering));
+  $('auth-register-tab').setAttribute('aria-selected',String(registering));
+  $('auth-state').textContent=registering?'Создай аккаунт, чтобы сохранить рейтинг и прогресс.':'Войди, чтобы играть онлайн и сохранять рейтинг.';
+}
+$('auth-login-tab').onclick=()=>setAuthMode('login');
+$('auth-register-tab').onclick=()=>setAuthMode('register');
+async function login(method=authMode) {
+  if(method==='register' && $('password').value!==$('password-confirm').value) {
+    notice('Пароли не совпадают.'); return;
+  }
+  const selectedMethod=method==='login'?'email':method;
+  const signedIn=await client.login(selectedMethod,$('email').value.trim(),$('password').value);
+  if(!signedIn) return;
+  user=signedIn;
+  $('password').value='';$('password-confirm').value='';notice();
+  applyRewardPreferences();refreshRewards();profileDisplay();render();setView('profile');
+  notice((method==='register'?'Аккаунт создан':'Вход выполнен')+' · '+signedIn.profile.name);
 }
 $('google-login').onclick=()=>run(()=>login('google'));
-$('auth-form').onsubmit=e=>{e.preventDefault();run(()=>login('email'));};
-$('register').onclick=()=>{if($('auth-form').reportValidity()) run(()=>login('register'));};
+$('auth-form').onsubmit=e=>{e.preventDefault();run(()=>login());};
 $('logout').onclick=()=>run(async()=>{
   if(game) $('local-mode').click();
-  await client.login('logout'); setView('play');
+  await client.login('logout'); setAuthMode('login');setView('play');
 });
 function profileMessage(text,error=false) {
   const el=$('profile-message');el.textContent=text;el.hidden=!text;el.classList.toggle('error-text',error);
@@ -963,4 +987,4 @@ const inviteId=new URL(location.href).searchParams.get('game');
 if(inviteId && /^[a-f0-9]{24}$/.test(inviteId)) {
   $('game-id').value=inviteId; notice('Код приглашения заполнен. Войди в аккаунт и подключись.');
 }
-setupAppearance();applyRewardPreferences();refreshRewards();setupMarkTools();setupBoardPreferences(); setView(location.hash.slice(1)||'play',false); render();
+setAuthMode('login');setupAppearance();applyRewardPreferences();refreshRewards();setupMarkTools();setupBoardPreferences(); setView(location.hash.slice(1)||'play',false); render();

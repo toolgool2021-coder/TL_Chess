@@ -398,6 +398,11 @@ body{background:radial-gradient(ellipse at 12% 0%,#2a2441 0,transparent 42%),rad
 .guest-lock-note{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .guest-lock-note button{flex:none}
 @media(max-width:480px){.guest-lock-note{align-items:stretch;flex-direction:column}.guest-lock-note button{width:100%}}
+.auth-mode{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:#171622}
+.auth-mode-button{border:1px solid transparent;background:transparent;color:var(--muted);padding:9px;border-radius:9px;font-weight:700}
+.auth-mode-button.active{background:#342b48;color:#eee8ff;border-color:#8e76c9;box-shadow:0 3px 12px #09071133}
+#google-login{width:100%;margin-bottom:10px}
+#auth-submit{width:100%}
 @media(prefers-reduced-motion:reduce){.move-trail{display:none}}
 .result-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
 .result-particle{position:absolute;width:8px;height:8px;border-radius:50%;background:#d6b7ff;box-shadow:0 0 12px #a981ff;opacity:0;font-style:normal}

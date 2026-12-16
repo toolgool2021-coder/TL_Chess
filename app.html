@@ -140,13 +140,18 @@
         </form>
       </div>
       <div class="surface">
-        <h2>Вход в аккаунт</h2>
+        <h2 id="auth-title">Вход в аккаунт</h2>
         <p id="auth-state" class="muted">Войди, чтобы играть онлайн и сохранять рейтинг.</p>
-        <button id="google-login" class="secondary">Войти через Google</button>
+        <div class="auth-mode" role="tablist" aria-label="Действие с аккаунтом">
+          <button id="auth-login-tab" class="auth-mode-button active" type="button" role="tab" aria-selected="true">Войти</button>
+          <button id="auth-register-tab" class="auth-mode-button" type="button" role="tab" aria-selected="false">Регистрация</button>
+        </div>
+        <button id="google-login" class="secondary">Продолжить с Google</button>
         <form id="auth-form" class="auth-form">
           <input id="email" type="email" autocomplete="email" placeholder="Электронная почта" required>
           <input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="Пароль" required>
-          <div class="control-grid"><button class="primary" id="email-login">Войти</button><button class="secondary" type="button" id="register">Регистрация</button></div>
+          <div id="password-confirm-wrap" hidden><input id="password-confirm" type="password" autocomplete="new-password" minlength="6" placeholder="Повтори пароль"></div>
+          <button class="primary" id="auth-submit">Войти</button>
         </form>
         <button id="logout" class="secondary" hidden>Выйти из аккаунта</button>
       </div>
