@@ -27,9 +27,11 @@ service cloud.firestore {
         (old == '' || old == next || !existsAfter(/databases/$(database)/documents/handles/$(old)));
     }
     function ownAppearance(uid) {
-      return signed() && request.auth.uid == uid && changed(['boardTheme']) &&
+      return signed() && request.auth.uid == uid && changed(['boardTheme','pieceSkin']) &&
         request.resource.data.get('boardTheme','lavender') in
-          ['lavender','wood','forest','ocean','sand','slate','rose','mint','cherry','ice','olive','coffee','indigo','pearl','plum','copper'];
+          ['lavender','wood','forest','ocean','sand','slate','rose','mint','cherry','ice','olive','coffee','indigo','pearl','plum','copper'] &&
+        request.resource.data.get('pieceSkin','classic') is string &&
+        request.resource.data.get('pieceSkin','classic').matches('^[a-z0-9_-]{1,48}$');
     }
     function modeOk(m) { return m in ['bullet','blitz','rapid','correspondence']; }
     function base(m) { return m == 'bullet' ? 60000 : m == 'blitz' ? 180000 : m == 'rapid' ? 600000 : 86400000; }
@@ -70,13 +72,13 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow read: if signed();
       allow create: if signed() && request.auth.uid == uid &&
-        request.resource.data.keys().hasOnly(['name','rating','games','wins','draws','losses','ratedAllowed','lastRatedGame','xp','boardTheme']) &&
+        request.resource.data.keys().hasOnly(['name','rating','games','wins','draws','losses','ratedAllowed','lastRatedGame','xp','boardTheme','pieceSkin']) &&
         nameOk(request.resource.data.name) &&
         request.resource.data.rating == (admin() ? 1500 : 700) && request.resource.data.get('xp',0) == 0 &&
         request.resource.data.games == 0 && request.resource.data.wins == 0 &&
         request.resource.data.draws == 0 && request.resource.data.losses == 0 &&
         request.resource.data.ratedAllowed == true && request.resource.data.lastRatedGame == '' &&
-        request.resource.data.get('boardTheme','lavender') == 'lavender';
+        request.resource.data.get('boardTheme','lavender') == 'lavender' && request.resource.data.get('pieceSkin','classic') == 'classic';
       allow update: if admin() ||
         ownProfileEdit(uid) ||
         ownAppearance(uid) ||

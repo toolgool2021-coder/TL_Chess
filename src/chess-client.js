@@ -2,7 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
   signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, runTransaction,
-  query, where, orderBy, limit, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
+  query, where, orderBy, limit, onSnapshot, serverTimestamp, writeBatch, getCountFromServer } from 'firebase/firestore';
 import { getAnalytics, isSupported, setAnalyticsCollectionEnabled, logEvent } from 'firebase/analytics';
 import { Chess } from 'chess.js';
 import { firebaseConfig } from './firebase-config.js';
@@ -36,7 +36,7 @@ function decoded(id,g) {
   return {...g,id,fen:chess.fen(),san,result:resultForPosition(chess),remaining,lastMoveAt:ms(g.turnAt),readyAtMs:ms(g.readyAt)};
 }
 function initialProfile(uid) {
-  return {name:'Игрок '+uid.slice(0,6),rating:uid===ADMIN_UID?1500:700,games:0,wins:0,draws:0,losses:0,ratedAllowed:true,lastRatedGame:'',xp:0,boardTheme:'lavender'};
+  return {name:'Игрок '+uid.slice(0,6),rating:uid===ADMIN_UID?1500:700,games:0,wins:0,draws:0,losses:0,ratedAllowed:true,lastRatedGame:'',xp:0,boardTheme:'lavender',pieceSkin:'classic'};
 }
 export function createChessClient() {
   let analytics, analyticsEnabled = false;
@@ -91,9 +91,12 @@ export function createChessClient() {
     }
     if(action==='appearance') {
       const themes=['lavender','wood','forest','ocean','sand','slate','rose','mint','cherry','ice','olive','coffee','indigo','pearl','plum','copper'];
-      if(!themes.includes(d.boardTheme)) fail('Неизвестная тема доски.');
-      await updateDoc(ref('profiles',uid),{boardTheme:d.boardTheme});
-      return {boardTheme:d.boardTheme};
+      const changes={};
+      if(d.boardTheme!==undefined) { if(!themes.includes(d.boardTheme)) fail('Неизвестная тема доски.'); changes.boardTheme=d.boardTheme; }
+      if(d.pieceSkin!==undefined) { if(typeof d.pieceSkin!=='string'||! /^[a-z0-9_-]{1,48}$/.test(d.pieceSkin)) fail('Неизвестный набор фигур.'); changes.pieceSkin=d.pieceSkin; }
+      if(!Object.keys(changes).length) fail('Нет параметров оформления.');
+      await updateDoc(ref('profiles',uid),changes);
+      return changes;
     }
     if (action==='lobby') {
       const s=await getDocs(query(collection(db,'games'),where('status','==','waiting'),where('visibility','==','public'),limit(50)));
@@ -205,6 +208,22 @@ export function createChessClient() {
       try { if(s.exists()) callback(decoded(id,s.data())); } catch(e) { error?.(e); }
     },error);
   }
+  function watchLobby(callback,error) {
+    let stop=()=>{},cancelled=false;
+    ready.then(async()=>{
+      if(!auth.currentUser) { error?.(); return; }
+      if(cancelled) return;
+      const uid=auth.currentUser.uid;
+      stop=onSnapshot(query(collection(db,'games'),where('status','==','waiting'),where('visibility','==','public'),limit(50)),s=>
+        callback(s.docs.map(x=>({...x.data(),id:x.id})).filter(x=>x.white!==uid)),error);
+    }).catch(error);
+    return ()=>{cancelled=true;stop();};
+  }
+  async function rankFor(rating) {
+    await signIn();
+    const count=await getCountFromServer(query(collection(db,'profiles'),where('rating','>',rating)));
+    return count.data().count+1;
+  }
   function watchLeaderboard(callback,error) {
     let stop=()=>{},cancelled=false;
     ready.then(async ()=>{
@@ -237,5 +256,5 @@ export function createChessClient() {
     }
   }
   async function metric(event) { if(analyticsEnabled && analytics) logEvent(analytics,event); }
-  return {signIn,login,onUser,request,publicProfile,watchGame,watchLeaderboard,reports,liveGames,analyticsConsent,metric};
+  return {signIn,login,onUser,request,publicProfile,watchGame,watchLobby,rankFor,watchLeaderboard,reports,liveGames,analyticsConsent,metric};
 }

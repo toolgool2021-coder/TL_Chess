@@ -95,6 +95,9 @@ input:not([type=checkbox]),select{background:#171622;color:inherit;border:1px so
 .leaders li{counter-increment:rank;display:flex;align-items:center;gap:14px;padding:13px 8px;border-bottom:1px solid var(--line)}
 .leaders li::before{content:counter(rank);color:var(--accent);font-weight:800;min-width:24px}
 .leaders b{margin-left:auto}
+.leader-self{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;margin:10px 0 14px;padding:14px 16px;border:1px solid #ad91ff77;border-radius:14px;background:linear-gradient(115deg,#302541,#201d31);box-shadow:0 8px 24px #110e1d55}
+.leader-self-label{grid-column:1/-1;color:var(--accent);font-size:10px;font-weight:850;letter-spacing:.14em}
+.leader-self>strong{grid-row:2/4;color:#d7c5ff;font-size:24px}.leader-self>b{font-size:15px}.leader-self>span:last-child{color:var(--muted);font-size:12px}
 .skin-picker,.check{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .skin-picker img{object-fit:contain}
 .check input{accent-color:var(--accent)}
@@ -429,6 +432,8 @@ body{background:radial-gradient(ellipse at 12% 0%,#2a2441 0,transparent 42%),rad
 .board-event{top:50%;max-width:92%;white-space:normal;text-align:center;backdrop-filter:blur(12px);background:linear-gradient(135deg,#28223beF,#171622f2);border-color:#aa93fa99;box-shadow:0 12px 34px #08071180,0 0 22px #a885ff27;letter-spacing:.01em}
 .board-event.check-event{border-color:#ff7387;color:#fff1f3;box-shadow:0 10px 32px #350f2470,0 0 22px #ff586b3d}
 .board-event.result-event{top:50%;padding:15px 24px;border-radius:16px;font-size:clamp(18px,4vw,29px);box-shadow:0 16px 42px #160e2d99,0 0 36px #b58aff65}
+.board-event.win-event{border-color:#f4ce78;color:#fff1c8;background:linear-gradient(135deg,#4a3820f2,#201b26f5);box-shadow:0 14px 38px #080711aa,0 0 38px #ffca5b70}
+.board-event.loss-event{border-color:#9c80c4;color:#ded1f6;background:linear-gradient(135deg,#30253ff2,#171622f5);box-shadow:0 14px 38px #080711aa,0 0 30px #8f68d94f}
 @media(prefers-reduced-motion:no-preference){
  .board-event.check-event.play-event{animation:check-arrive .46s cubic-bezier(.17,.89,.32,1.25) both}
  .board-event.result-event{animation:result-finale .72s cubic-bezier(.16,1,.3,1) both}
@@ -509,11 +514,23 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 .square.premove-source::before,.square.premove-target::before{content:"";position:absolute;inset:7%;z-index:1;border:2px dashed #3f9fe9;border-radius:12%;pointer-events:none;box-shadow:0 0 14px #42aaff55}
 .square.premove-target::before{inset:12%;border-style:solid;border-color:#63c5ff;background:#49aef22b;animation:premove-pulse 1.2s ease-in-out infinite alternate}
 .premove-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0 2px;padding:10px 12px;border:1px solid #56a9e57a;border-radius:12px;background:linear-gradient(115deg,#172b3d,#242238);box-shadow:inset 3px 0 #58b9ff,0 8px 22px #08091440}
-.premove-banner>span{min-width:0}
+.premove-head{min-width:0;flex:1}
 .premove-banner strong,.premove-banner small{display:block}
 .premove-banner strong{font-size:13px;color:#bce7ff}
 .premove-banner small{font-size:11px;line-height:1.4;color:#b2b2c8;margin-top:2px}
 .premove-banner button{min-height:36px;flex:none;padding:6px 10px}
+.premove-banner{flex-wrap:wrap}
+.premove-alternatives{display:flex;gap:6px;flex:1 0 100%;overflow-x:auto;padding:2px 0 3px;scrollbar-width:thin}
+.premove-option{display:flex;align-items:center;flex:none;border:1px solid #526a82;border-radius:9px;background:#1b2635;overflow:hidden}
+.premove-choice,.premove-remove{min-height:34px;border:0;background:transparent;color:#d7efff;padding:5px 9px;font-size:12px;font-weight:750}
+.premove-choice[aria-pressed=true]{background:#285074;box-shadow:inset 0 0 0 1px #7cd0ff}
+.premove-remove{border-left:1px solid #526a82;color:#ffb4b7;font-size:17px;padding:3px 9px}
+.rooms-sheet{width:min(520px,calc(100% - 24px))}
+.room-list{display:grid;gap:8px;max-height:min(58dvh,520px);overflow:auto}
+.room-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(120deg,#252236,#1b1a28);animation:room-in .22s ease-out both}
+.room-card strong,.room-card small{display:block}.room-card strong{font-size:14px}.room-card small{margin-top:4px;color:var(--muted);font-size:12px}
+.room-join{width:auto;min-height:36px;padding:7px 16px;flex:none}.room-empty{padding:14px;border:1px dashed var(--line);border-radius:12px}
+@keyframes room-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes premove-pulse{to{box-shadow:0 0 20px #42aaff90;filter:brightness(1.18)}}
 
 /* Finish the play surface with deliberate spacing and quiet motion. */
@@ -528,6 +545,12 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 .panel-section{transition:border-color .2s ease}
 .panel-section[open]{border-color:#725f9d}
 @media(prefers-reduced-motion:reduce){.square.premove-target::before{animation:none}.player .avatar{transition:none}}
+.result-fx::before,.result-fx::after{content:"";position:absolute;left:50%;top:50%;width:min(58vw,440px);aspect-ratio:1;border-radius:50%;border:2px solid #d7bdff88;box-shadow:0 0 28px #a77bff66,inset 0 0 28px #a77bff22;transform:translate(-50%,-50%) scale(.15);animation:result-ring 1.5s cubic-bezier(.12,.72,.18,1) both}
+.result-fx::after{width:min(76vw,580px);border-color:#f4d28a66;animation-delay:.16s;animation-duration:1.9s}
+.result-fx.result-win::before{border-color:#ffe29b99;box-shadow:0 0 34px #ffc45c88,inset 0 0 30px #ffc45c22}
+.result-fx.result-win::after{border-color:#d3b4ff77}.result-fx.result-loss::before{border-color:#9a85c988;box-shadow:0 0 30px #7c60b966,inset 0 0 26px #7c60b922}
+@keyframes result-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.12)}18%{opacity:.85}100%{opacity:0;transform:translate(-50%,-50%) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.result-fx::before,.result-fx::after{display:none}.room-card{animation:none}}
 
 /* Desktop chess layout: keep the board and controls close, and use the wide screen. */
 @media(min-width:901px){

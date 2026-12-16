@@ -60,8 +60,9 @@
             <button id="flip" class="secondary" aria-label="Повернуть доску"><svg><use href="#i-flip"/></svg><span>Повернуть</span></button>
           </div>
           <div id="premove-banner" class="premove-banner" role="status" hidden>
-            <span><strong>Премув готов</strong><small id="premove-label">Выполнится, если ход останется легальным</small></span>
-            <button id="cancel-premove" class="secondary" type="button">Отменить</button>
+            <div class="premove-head"><strong id="premove-title">Варианты премува</strong><small id="premove-label">Первый легальный ход выполнится после ответа соперника</small></div>
+            <div id="premove-alternatives" class="premove-alternatives" aria-label="Варианты премува"></div>
+            <button id="cancel-premove" class="secondary" type="button">Очистить варианты</button>
           </div>
           <div id="draw-tools" class="draw-tools" hidden>
             <p>Выбери цвет для стрелки или значок для отметки клетки.</p>
@@ -111,7 +112,7 @@
     </section>
     <section id="leaders-view" class="view secondary-view" hidden>
       <p class="eyebrow">TL CHESS</p><h1>Рейтинг</h1>
-      <div class="surface"><h2>Таблица игроков</h2><p id="leader-empty" class="muted">Рейтинг появится после онлайн партий.</p><ol id="leaders" class="leaders"></ol></div>
+      <div class="surface"><h2>Таблица игроков</h2><p id="leader-empty" class="muted">Рейтинг появится после онлайн партий.</p><div id="leader-self" class="leader-self" hidden></div><ol id="leaders" class="leaders"></ol></div>
     </section>
     <section id="profile-view" class="view secondary-view" hidden>
       <div class="profile-hero">
@@ -227,6 +228,10 @@
             <div class="control-grid"><button id="public" class="secondary">Открытая комната</button><button id="lobby" class="secondary">Список комнат</button></div>
             <div id="rooms" class="rooms"></div>
 
+  </dialog>
+  <dialog id="rooms-dialog" class="sheet rooms-sheet">
+    <div class="sheet-head"><div><p class="eyebrow">ЖИВЫЕ КОМНАТЫ</p><h2>Открытые партии</h2></div><button id="close-rooms" class="secondary" aria-label="Закрыть">×</button></div>
+    <p class="muted">Список обновляется автоматически.</p><div id="live-rooms" class="rooms room-list" role="list" aria-live="polite"></div>
   </dialog>
   <dialog id="classify-dialog" class="sheet">
     <div class="sheet-head"><h2>Оценка хода</h2><button id="close-classify" class="secondary" aria-label="Закрыть">×</button></div>
