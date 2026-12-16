@@ -545,9 +545,42 @@ function renderPlayerIdentity() {
     const p=uid && uid===user?.uid ? user.profile : playerProfiles.get(uid);
     const self=!!uid && uid===user?.uid;
     $(slot+'-name').classList.toggle('admin-rgb-name',uid===ADMIN_UID);
+    $(slot+'-name').classList.toggle('player-profile-link',!!uid);
+    $(slot+'-name').tabIndex=uid?0:-1;
+    $(slot+'-name').setAttribute('role',uid?'button':'text');
+    $(slot+'-name').title=uid?'Открыть профиль игрока':'';
+    $(slot+'-name').onclick=uid?()=>openPlayerProfile(uid):null;
+    $(slot+'-name').onkeydown=uid?e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPlayerProfile(uid);}}:null;
     $(slot+'-role').textContent=game ? (p?.username ? '@'+p.username+' · ' : '')+(self?'Ты':reviewing?.id===game.id?'Наблюдение':'Соперник') : 'Локальная игра';
     $(slot+'-time').hidden=!game;
     setAvatar($(slot+'-avatar'),p?.avatarUrl);
+  }
+}
+async function openPlayerProfile(uid) {
+  if(!uid) return;
+  const dialog=$('player-profile-dialog'),content=$('public-profile-content');
+  $('public-profile-title').textContent='Загрузка профиля…';content.replaceChildren();
+  if(!dialog.open) dialog.showModal();
+  try {
+    const p=uid===user?.uid?user.profile:await client.publicProfile(uid);
+    if(!p) throw new Error('Профиль не найден.');
+    $('public-profile-title').textContent=p.name||'Игрок';
+    const identity=document.createElement('div');identity.className='public-profile-identity';
+    const avatar=document.createElement('span');avatar.className='public-profile-avatar';setAvatar(avatar,p.avatarUrl);
+    const nameBlock=document.createElement('div'),name=document.createElement('strong'),handle=document.createElement('small');
+    name.textContent=p.name||'Игрок';name.classList.toggle('admin-rgb-name',uid===ADMIN_UID);
+    handle.textContent=p.username?'@'+p.username:'Игрок TL Chess';nameBlock.append(name,handle);identity.append(avatar,nameBlock);
+    const stats=document.createElement('div');stats.className='public-profile-stats';
+    const winRate=p.games?Math.round((p.wins||0)/p.games*100):0;
+    const rows=[['Рейтинг',String(p.rating??700)+' ELO'],['Победы',String(p.wins||0)],['Поражения',String(p.losses||0)],['Ничьи',String(p.draws||0)],['Всего партий',String(p.games||0)],['Процент побед',winRate+'%'],['Уровень','Ур. '+levelFor(p.xp||0).level]];
+    for(const [label,value] of rows){const item=document.createElement('div');item.className='public-stat';const caption=document.createElement('small'),number=document.createElement('strong');caption.textContent=label;number.textContent=value;item.append(caption,number);stats.append(item);}
+    const note=document.createElement('p');note.className='muted profile-rating-note';note.textContent='Рейтинг общий для пули, блица, рапида и заочных партий.';
+    const rank=document.createElement('p');rank.className='profile-rank-note';rank.textContent='Место в таблице: считаем…';
+    content.replaceChildren(identity,stats,note,rank);
+    client.rankFor(p.rating||700).then(place=>{if(dialog.open&&$('public-profile-title').textContent===(p.name||'Игрок'))rank.textContent='Место в таблице: #'+place;}).catch(()=>{rank.textContent='Место в таблице недоступно.';});
+  } catch(e) {
+    $('public-profile-title').textContent='Не удалось открыть профиль';
+    const message=document.createElement('p');message.className='muted';message.textContent=friendlyError(e);content.replaceChildren(message);
   }
 }
 function loadPlayerProfiles(g) {
@@ -839,6 +872,7 @@ $('lobby').onclick = () => onlineAction(async () => {
 });
 $('close-rooms').onclick=()=>$('rooms-dialog').close();
 $('rooms-dialog').addEventListener('close',()=>{stopLobby?.();stopLobby=null;});
+$('close-player-profile').onclick=()=>$('player-profile-dialog').close();
 $('cancel-room').onclick = () => run(async () => {
   if (gameId && confirm('Закрыть комнату?')) await client.request('cancel',{ id:gameId });
 });
@@ -917,9 +951,10 @@ function refreshLeaders() {
   return client.watchLeaderboard(rows=>{
     $('leader-empty').hidden=rows.length>0;
     $('leaders').replaceChildren(...rows.map(p=>{
-      const li=document.createElement('li'), n=document.createElement('span'), r=document.createElement('b');
+      const li=document.createElement('li'), n=document.createElement('button'), r=document.createElement('b');
       const avatar=document.createElement('span');avatar.className='leader-avatar';
       setAvatar(avatar,p.avatarUrl);
+      n.type='button';n.className='leader-profile-link';n.onclick=()=>openPlayerProfile(p.uid);
       const displayName=document.createElement('strong');displayName.textContent=p.name;
       displayName.classList.toggle('admin-rgb-name',user?.uid===ADMIN_UID&&p.username===user?.profile?.username);
       n.append(displayName);

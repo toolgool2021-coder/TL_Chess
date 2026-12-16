@@ -233,6 +233,10 @@
     <div class="sheet-head"><div><p class="eyebrow">ЖИВЫЕ КОМНАТЫ</p><h2>Открытые партии</h2></div><button id="close-rooms" class="secondary" aria-label="Закрыть">×</button></div>
     <p class="muted">Список обновляется автоматически.</p><div id="live-rooms" class="rooms room-list" role="list" aria-live="polite"></div>
   </dialog>
+  <dialog id="player-profile-dialog" class="sheet player-profile-sheet">
+    <div class="sheet-head"><div><p class="eyebrow">ПРОФИЛЬ ИГРОКА</p><h2 id="public-profile-title">Загрузка…</h2></div><button id="close-player-profile" class="secondary" aria-label="Закрыть">×</button></div>
+    <div id="public-profile-content" class="public-profile-content" aria-live="polite"></div>
+  </dialog>
   <dialog id="classify-dialog" class="sheet">
     <div class="sheet-head"><h2>Оценка хода</h2><button id="close-classify" class="secondary" aria-label="Закрыть">×</button></div>
     <p class="muted">Выбери оценку. Метки и стрелки видны на твоём экране.</p><div id="classification-options" class="classification-options"></div>

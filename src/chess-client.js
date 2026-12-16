@@ -230,7 +230,7 @@ export function createChessClient() {
       if(!auth.currentUser) { error?.(); return; }
       if(cancelled) return;
       stop=onSnapshot(query(collection(db,'profiles'),orderBy('rating','desc'),limit(50)),s=>
-        callback(s.docs.map(x=>x.data())),error);
+        callback(s.docs.map(x=>({...x.data(),uid:x.id}))),error);
     }).catch(error);
     return ()=>{cancelled=true;stop();};
   }
