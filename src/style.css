@@ -514,3 +514,44 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 }
 @media(min-width:901px) and (max-height:780px){.board-area{width:min(100%,min(66vh,620px))}}
 @media(min-width:901px) and (min-width:1600px){.board-area{width:min(100%,min(70vh,760px))}}
+
+/* Settings use the desktop canvas instead of a phone-width column. */
+@media(min-width:901px){
+ #settings-view.secondary-view{max-width:1500px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px;align-items:start}
+ #settings-view>.eyebrow,#settings-view>h1,#settings-view>.appearance-panel{grid-column:1/-1}
+ #settings-view>h1{margin-bottom:2px}
+ #settings-view>.surface{width:100%;margin:0}
+ #settings-view .appearance-panel{display:grid;grid-template-columns:minmax(360px,.95fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"heading heading heading" "intro intro intro" "notice notice notice" "preview boards skins";gap:10px 22px;align-items:start}
+ #settings-view .appearance-heading{grid-area:heading}
+ #settings-view .appearance-panel>p.muted{grid-area:intro;margin:0 0 5px}
+ #settings-view #guest-lock-note{grid-area:notice}
+ #settings-view .appearance-preview{grid-area:preview;width:100%;max-width:none;margin:0;padding:14px}
+ #settings-view .board-theme-section{grid-area:boards}
+ #settings-view .piece-skin-section{grid-area:skins}
+ #settings-view .appearance-section+.appearance-section{border:0;margin:0;padding:0}
+ #settings-view .appearance-section h3{margin:0 0 5px;font-size:20px}
+ #settings-view .appearance-section .muted{font-size:14px;margin:0 0 12px}
+ #settings-view .theme-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #settings-view .theme-choice{padding:10px;gap:9px}
+ #settings-view .choice-title{font-size:14px}
+ #settings-view .effect-demo{width:min(100%,460px)}
+ #settings-view .effect-choice{padding:14px;min-height:76px}
+ #settings-view .effect-choice strong{font-size:16px}
+ #settings-view .effect-choice small{font-size:13px;line-height:1.35}
+ #settings-view .preview-control-grid button{min-height:48px}
+}
+@media(min-width:901px) and (max-width:1150px){
+ #settings-view .appearance-panel{grid-template-columns:minmax(300px,.9fr) minmax(0,1fr) minmax(0,1fr);gap:10px 14px}
+}
+
+/* Consistent, easy-to-hit controls across the app. */
+button:not(.square):not(.color-swatch):not(.nav-item){min-height:44px;font-size:14px;line-height:1.2;transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease}
+button:not(.square):not(.color-swatch):not(.nav-item):not(:disabled):hover{transform:translateY(-1px);box-shadow:0 6px 16px #05040b45}
+button:not(.square):not(.color-swatch):not(.nav-item):not(:disabled):active{transform:translateY(1px) scale(.985);box-shadow:none}
+button:disabled{cursor:not-allowed;filter:saturate(.55);opacity:.58}
+#clear-arrows:not(:disabled){border-color:#7a64a3;color:#e6d9ff;background:#302941}
+#clear-arrows:disabled{box-shadow:none}#clear-arrows{margin-left:0;min-height:44px}
+.settings-card details>summary{min-height:46px;padding:6px 2px;font-size:18px}
+.settings-card h3{font-size:18px;margin:14px 0 8px}
+@media(max-width:900px){.board-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.board-actions #online-open{grid-column:1/-1}.board-actions button:not(.square):not(.color-swatch){width:100%;font-size:12px;padding:7px 6px}.board-actions #classify-live-move[hidden]{display:none}}
+@media(prefers-reduced-motion:reduce){button:not(.square):not(.color-swatch):not(.nav-item){transition:none}}

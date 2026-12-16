@@ -68,6 +68,11 @@ export function boardTools({board,overlay,getContext,onChange}) {
       m.append(node('path',{d:'M 0 0 L 12 6 L 0 12 L 3 6 Z',fill:c}));defs.append(m);
     }
     overlay.replaceChildren(defs);
+    const clearButton=document.getElementById('clear-arrows');
+    if(clearButton) {
+      const saved=drawings.get(ctx.key),savedMarks=badges.get(ctx.key);
+      clearButton.disabled=!(saved?.length||savedMarks?.size);
+    }
     for(const a of list()) arrow(a,ctx.flipped);
     if(preview) arrow(preview,ctx.flipped);
     if(ctx.hint && /^[a-h][1-8][a-h][1-8]/.test(ctx.hint))

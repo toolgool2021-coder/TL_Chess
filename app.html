@@ -55,6 +55,7 @@
           <div class="board-actions">
             <button id="online-open" class="primary"><svg><use href="#i-link"/></svg>Онлайн</button>
             <button id="draw-toggle" class="secondary" aria-pressed="false" title="Рисовать стрелки и отмечать клетки">↗ Стрелки</button>
+            <button id="clear-arrows" class="secondary" title="Убрать все стрелки и отметки" aria-label="Очистить стрелки и отметки" disabled>⌫ Очистить</button>
             <button id="classify-live-move" class="secondary" title="Оценить последний ход" hidden>✦ Оценить ход</button>
             <button id="flip" class="secondary" aria-label="Повернуть доску"><svg><use href="#i-flip"/></svg><span>Повернуть</span></button>
           </div>
@@ -65,7 +66,6 @@
               <button data-color="orange" class="color-swatch" aria-label="Оранжевый" aria-pressed="false"></button>
               <button data-color="red" class="color-swatch" aria-label="Красный" aria-pressed="false"></button>
               <button data-color="blue" class="color-swatch" aria-label="Синий" aria-pressed="false"></button>
-              <button id="clear-arrows" class="secondary">Очистить</button>
             </div>
             <div id="move-tool-marks" class="move-tool-marks" role="group" aria-label="Отметка клетки"></div>
           </div>
@@ -184,30 +184,30 @@
         <div class="appearance-preview"><div id="appearance-board" class="appearance-board" aria-hidden="true"></div>
           <div class="preview-caption"><span class="preview-dot"></span><span id="preview-label"></span></div>
         </div>
-        <div class="appearance-section"><h3>Цвет доски</h3><p class="muted">Выбери палитру клеток</p>
+        <div class="appearance-section board-theme-section"><h3>Цвет доски</h3><p class="muted">Выбери палитру клеток</p>
           <div id="board-themes" class="theme-gallery" role="group" aria-label="Цвет доски"></div>
         </div>
-        <div class="appearance-section"><h3>Фигуры</h3><p class="muted">Скин применяется только к твоим фигурам.</p>
+        <div class="appearance-section piece-skin-section"><h3>Фигуры</h3><p class="muted">Скин применяется только к твоим фигурам.</p>
           <div id="piece-skins" class="theme-gallery" role="group" aria-label="Скин фигур"></div>
         </div>
       </div>
-      <div class="surface"><details class="appearance-details"><summary><strong>Эффекты движения</strong></summary>
+      <div class="surface settings-card settings-effects"><details class="appearance-details"><summary><strong>Эффекты движения</strong></summary>
         <div class="effect-demo" id="effect-demo" aria-hidden="true"><div class="effect-demo-board"></div><span class="effect-demo-piece" id="demo-piece"></span><span class="demo-event" id="demo-event" hidden></span></div>
         <button class="secondary" id="replay-effect">▶ Повторить ход конём</button>
         <div class="effect-gallery" id="trail-options"></div>
       </details></div>
-      <div class="surface"><details class="appearance-details"><summary><strong>Эффекты результата</strong></summary>
+      <div class="surface settings-card settings-results"><details class="appearance-details"><summary><strong>Эффекты результата</strong></summary>
         <div class="preview-control-grid"><button id="preview-win" class="secondary">▶ Победа</button><button id="preview-loss" class="secondary">▶ Поражение</button></div>
         <h3>Шах и мат</h3><div class="preview-control-grid"><button id="preview-check" class="secondary">♜ Показать шах</button><button id="preview-mate" class="secondary">♛ Показать мат</button></div>
         <h3>Победа</h3><div class="effect-gallery" id="win-options"></div>
         <h3>Поражение</h3><div class="effect-gallery" id="loss-options"></div>
       </details></div>
-      <div class="surface"><h2>Доска</h2>
+      <div class="surface settings-card settings-board"><h2>Доска</h2>
         <label class="check"><input type="checkbox" id="sound-setting"> Звуки ходов</label>
         <label class="check"><input type="checkbox" id="coords-setting"> Координаты</label>
         <label class="check"><input type="checkbox" id="legal-setting"> Подсветка доступных ходов</label>
       </div>
-      <div class="surface"><h2>Приватность</h2><label class="check"><input type="checkbox" id="analytics"> Разрешить анонимную статистику</label><p class="muted">Статистика включается только после согласия. Можно отключить в любой момент.</p></div>
+      <div class="surface settings-card settings-privacy"><h2>Приватность</h2><label class="check"><input type="checkbox" id="analytics"> Разрешить анонимную статистику</label><p class="muted">Статистика включается только после согласия. Можно отключить в любой момент.</p></div>
     </section>
   </main>
   <dialog id="online-dialog" class="sheet">
