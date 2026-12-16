@@ -36,7 +36,7 @@ let currentView = 'play', panelTab = 'overview', searching = false, searchTimer,
 const playerProfiles=new Map();
 let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, settling=false, matchIntroGame='';
 const marks=new Map();
-let hintOn = false, hintAbort, hintMove = '', checked = new Set(), checking = new Set();
+let hintOn = false, hintAbort, hintMove = '', checked = new Set(), checking = new Set(), inspectedOpponentTurns=new Map();
 const sideName = c => c === 'w' ? 'Белые' : 'Чёрные';
 const online = () => !!game;
 function ownColor(g=game) {
@@ -480,8 +480,8 @@ function render() {
   const winnerTheme=winnerUid===user?.uid?user?.profile?.boardTheme:playerProfiles.get(winnerUid)?.boardTheme;
   applyBoardTheme(document.querySelector('.board-frame'),winnerTheme||myBoard);
   const resultText=outcome==='draw' ? 'Ничья' : outcome==='white' ? 'Победили белые' : outcome==='black' ? 'Победили чёрные' : 'Партия завершена';
-  $('status').textContent = game?.status === 'review' ? 'На проверке' : game?.status === 'ready' ? 'Ожидание готовности' : game?.status === 'cancelled' ? 'Комната закрыта' : waiting ? 'Ожидание соперника' : finished ? resultText : king ? 'Шах' : 'Ход ' + (turn === 'w' ? 'белых' : 'чёрных');
-  $('status-detail').textContent = finished ? (result?.reason==='checkmate' ? 'Мат' : 'Игра окончена') : king ? 'Король под боем' : waiting ? 'Отправь ссылку сопернику' : game?.status==='ready' ? 'Подтверди готовность' : game?.status==='review' ? 'Партия приостановлена' : selected ? 'Выбери поле для хода' : '';
+  $('status').textContent = game?.status === 'review' ? 'Проверка fair-play' : game?.status === 'ready' ? 'Ожидание готовности' : game?.status === 'cancelled' ? 'Комната закрыта' : waiting ? 'Ожидание соперника' : finished ? resultText : king ? 'Шах' : 'Ход ' + (turn === 'w' ? 'белых' : 'чёрных');
+  $('status-detail').textContent = finished ? (result?.reason==='checkmate' ? 'Мат' : 'Игра окончена') : king ? 'Король под боем' : waiting ? 'Отправь ссылку сопернику' : game?.status==='ready' ? 'Подтверди готовность' : game?.status==='review' ? 'Партия остановлена до решения администратора.' : selected ? 'Выбери поле для хода' : '';
   if(premoves.length && premoves[0].id===game?.id && !finished) $('status-detail').textContent='Вариант '+(premovePreview+1)+' · первый легальный сработает после хода';
   else if(canQueuePremove() && !finished) $('status-detail').textContent=selected?'Выбери поле для варианта':'Выбери фигуру для премува';
   $('turn-indicator').classList.toggle('black', turn === 'b');
@@ -512,7 +512,9 @@ function render() {
   $('ready-btn').disabled = !!game && (game.white===user?.uid ? game.readyWhite : game.readyBlack);
   $('engine-box').hidden = !engineAllowed();
   $('engine-toggle').title='Личный анализ Stockfish. Рекомендации видны только администратору.';
-  $('online-open').hidden=!!game && !searching && game.status!=='waiting';
+  const canStartNext=!game||['finished','cancelled'].includes(game.status);
+  $('online-open').hidden=!canStartNext&&!searching&&game.status!=='waiting';
+  $('online-open').lastElementChild.textContent=game&&canStartNext?'Новая партия':'Онлайн';
   $('search-shortcut').hidden=!searching;
   $('search-shortcut').onclick=()=>$('online-dialog').showModal();
   $('reset').hidden=!!game;
@@ -1039,16 +1041,28 @@ async function inspectOpponent(g) {
   if(!user || checking.has(g.id) || checked.has(g.id) || g.moves.length<20) return;
   if(g.white!==user.uid && g.black!==user.uid) return;
   const color=g.white===user.uid?'b':'w';
+  const opponentTurns=g.moves.filter((_,i)=>(i%2===0?'w':'b')===color).length;
+  const lastChecked=inspectedOpponentTurns.get(g.id)||0;
+  if(opponentTurns<10 || (lastChecked && opponentTurns-lastChecked<5)) return;
+  inspectedOpponentTurns.set(g.id,opponentTurns);
   checking.add(g.id);
   try {
     const evidence=await checkMoves(g.moves,color,10);
-    checked.add(g.id);
     if(evidence.length===10 && evidence.every(x=>x.played===x.best) && gameId===g.id && game?.status==='active') {
       await client.request('report',{id:g.id,suspect:color==='w'?g.white:g.black,evidence});
+      checked.add(g.id);
       notice('Партия отправлена на проверку.');
     }
-  } catch { /* A failed analysis never penalizes a player. */ }
-  finally {checking.delete(g.id);}
+  } catch(e) {
+    if(gameId===g.id&&game?.status==='active') notice(user.uid===ADMIN_UID?'Автопроверка не отправилась: '+friendlyError(e):'Автопроверка временно недоступна. Партия продолжается.');
+  } finally {
+    checking.delete(g.id);
+    const latest=game;
+    if(!checked.has(g.id)&&gameId===g.id&&latest?.status==='active') {
+      const latestTurns=latest.moves.filter((_,i)=>(i%2===0?'w':'b')===color).length;
+      if(latestTurns-(inspectedOpponentTurns.get(g.id)||0)>=5) queueMicrotask(()=>inspectOpponent(latest));
+    }
+  }
 }
 
 function stopSearch() {

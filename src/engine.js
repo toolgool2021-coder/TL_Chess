@@ -24,15 +24,17 @@ export function analyze(fen,depth=10,signal) {
   });
 }
 export async function checkMoves(moves,suspectColor,count=10,signal) {
-  const chess=new Chess(), evidence=[];
-  for(let i=0;i<moves.length && evidence.length<count;i++) {
+  const chess=new Chess(), positions=[];
+  for(let i=0;i<moves.length;i++) {
     const m=moves[i], color=chess.turn();
-    if(color===suspectColor) {
-      const best=await analyze(chess.fen(),8,signal);
-      const played=m.from+m.to+(m.promotion||'');
-      evidence.push({ply:i+1,played,best});
-    }
+    if(color===suspectColor) positions.push({fen:chess.fen(),move:m,ply:i+1});
     chess.move({from:m.from,to:m.to,...(m.promotion?{promotion:m.promotion}:{})});
+  }
+  const evidence=[];
+  for(const {fen,move,ply} of positions.slice(-count)) {
+    const best=await analyze(fen,8,signal);
+    const played=move.from+move.to+(move.promotion||'');
+    evidence.push({ply,played,best});
   }
   return evidence;
 }
