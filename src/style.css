@@ -508,7 +508,8 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 /* Desktop chess layout: keep the board and controls close, and use the wide screen. */
 @media(min-width:901px){
  main{max-width:1500px;padding-left:32px;padding-right:32px}
- .game-layout{grid-template-columns:minmax(0,1fr) minmax(320px,360px);gap:24px}
+ .page-heading{width:min(100%,1160px);margin-left:auto;margin-right:auto}
+ .game-layout{width:min(100%,1160px);margin:0 auto;grid-template-columns:minmax(0,1fr) minmax(300px,340px);gap:24px}
  .board-area{width:min(100%,min(68vh,720px));justify-self:end}
  .game-panel{width:100%;align-self:start;padding:18px}
 }
