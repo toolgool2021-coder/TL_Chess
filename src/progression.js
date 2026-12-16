@@ -6,6 +6,7 @@ export const REWARDS={
   'skin:amethyst':7,'skin:sapphire':8,'skin:nebula':9,'skin:glitch':10,'skin:toxic':11,
   'skin:hologram':12,'skin:obsidian':14,'skin:gold':16,'skin:ruby':20,
   'trail:classic':1,'trail:soft':1,'trail:comet':4,'trail:spark':6,'trail:neon':8,'trail:ink':10,'trail:ribbon':12,'trail:portal':15,
+  'capture:burst':1,'capture:shards':4,'capture:vortex':7,'capture:glitch':10,'capture:pulse':13,
   'win:glow':1,'win:stars':3,'win:royal':6,'win:prism':9,'win:burst':12,'win:aurora':16,'win:nebula':21,'win:fireworks':24,
   'loss:fade':1,'loss:rain':4,'loss:violet':7,'loss:frost':10,'loss:ash':13,'loss:void':16,'loss:glitch':22,'loss:shatter':25
 };

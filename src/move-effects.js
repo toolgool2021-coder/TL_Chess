@@ -8,8 +8,18 @@ export const MOVE_EFFECTS=[
   {id:'ribbon',name:'Лента',description:'Переливающийся след по траектории'},
   {id:'portal',name:'Портал',description:'Фиолетовые искры и вспышка на клетке'}
 ];
+export const CAPTURE_EFFECTS=[
+  {id:'burst',name:'Искры',description:'Световой импульс прямо на клетке взятия'},
+  {id:'shards',name:'Осколки',description:'Несколько фрагментов разлетаются от снятой фигуры'},
+  {id:'vortex',name:'Вихрь',description:'Короткое кольцо закручивается вокруг клетки'},
+  {id:'glitch',name:'Глитч',description:'Цветовой сдвиг и цифровой распад фигуры'},
+  {id:'pulse',name:'Импульс',description:'Мягкая волна расходится от точки взятия'}
+];
 export function effectId(id) {
   return MOVE_EFFECTS.some(e=>e.id===id)?id:'soft';
+}
+export function captureEffectId(id) {
+  return CAPTURE_EFFECTS.some(e=>e.id===id)?id:'burst';
 }
 export function trailPoints(from,to,count) {
   return Array.from({length:count},(_,i)=>{
@@ -44,6 +54,34 @@ export function playTrail(stage,from,to,id,duration=220) {
     animations.push(a.finished.catch(()=>{}));
   }
   Promise.all(animations).then(()=>layer.remove());
+}
+export function playCapture(stage,rect,id='burst') {
+  id=captureEffectId(id);
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
+  const bounds=stage.getBoundingClientRect();
+  const burst=document.createElement('div');
+  burst.className='capture-burst capture-'+id;
+  burst.setAttribute('aria-hidden','true');
+  burst.style.left=(rect.left+rect.width/2-bounds.left)+'px';
+  burst.style.top=(rect.top+rect.height/2-bounds.top)+'px';
+  stage.append(burst);
+  const glyphs=id==='shards'?['◆','◇','✦','◆','◇','✦']:
+    id==='glitch'?['▰','▱','▰','▱','▰','▱']:['✦','✧','✦','✧','✦','✧'];
+  for(let i=0;i<glyphs.length;i++) {
+    const particle=document.createElement('i');
+    particle.className='capture-spark';particle.textContent=glyphs[i];
+    const angle=(Math.PI*2*i/glyphs.length)+Math.PI/6;
+    const distance=rect.width*(id==='shards'?.62:.48);
+    const dx=Math.cos(angle)*distance,dy=Math.sin(angle)*distance;
+    burst.append(particle);
+    particle.animate([
+      {opacity:0,transform:'translate(-50%,-50%) scale(.25)'},
+      {opacity:1,offset:.18,transform:'translate(-50%,-50%) scale(1)'},
+      {opacity:0,transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.12) rotate(140deg)`}
+    ],{duration:id==='vortex'?660:470,delay:i*16,easing:'cubic-bezier(.16,.72,.25,1)',fill:'both'});
+  }
+  burst.animate([{opacity:1,scale:.4},{opacity:0,scale:id==='pulse'?2:1.45}],
+    {duration:id==='glitch'?420:560,easing:'ease-out',fill:'both'}).finished.catch(()=>{}).finally(()=>burst.remove());
 }
 export function stagePoint(stage,rect) {
   const bounds=stage.getBoundingClientRect();

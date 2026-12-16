@@ -40,7 +40,7 @@
   <main id="app" data-current="play">
     <p id="notice" class="notice" role="status" hidden></p>
     <section id="play-view" class="view">
-      <div class="page-heading"><div><p class="eyebrow">ИГРОВАЯ ЗОНА</p><h1>Партия</h1></div><span class="mode-badge" id="mode-badge"><span></span> Тренировка</span></div>
+      <div class="page-heading"><div><p class="eyebrow">ИГРОВАЯ ЗОНА</p><h1>Партия</h1></div><div class="play-heading-actions"><button id="analysis-return" class="secondary" hidden>К истории</button><span class="mode-badge" id="mode-badge"><span></span> Тренировка</span></div></div>
       <div class="game-layout">
         <div class="board-area">
           <div class="player-bar">
@@ -129,6 +129,10 @@
         </div>
         <p id="stats" class="muted">Войди в аккаунт для просмотра статистики.</p>
       </div>
+      <div class="profile-shortcuts" aria-label="Быстрые переходы">
+        <button class="primary" id="profile-play">К игре</button>
+        <button class="secondary" id="profile-local">Новая локальная партия</button>
+      </div>
       <div class="surface game-history-panel" id="game-history-panel" hidden>
         <div class="history-panel-head"><div><p class="eyebrow">ТВОИ ПАРТИИ</p><h2>История</h2></div><button id="refresh-history" class="secondary">Обновить</button></div>
         <p id="history-empty" class="muted">Загружаю партии…</p><div id="game-history-list" class="game-history-list"></div>
@@ -204,6 +208,12 @@
         <div class="effect-demo" id="effect-demo" aria-hidden="true"><div class="effect-demo-board"></div><span class="effect-demo-piece" id="demo-piece"></span><span class="demo-event" id="demo-event" hidden></span></div>
         <button class="secondary" id="replay-effect">▶ Повторить ход конём</button>
         <div class="effect-gallery" id="trail-options"></div>
+      </details></div>
+      <div class="surface settings-card settings-capture"><details class="appearance-details"><summary><strong>Эффекты взятия</strong></summary>
+        <p class="muted">Эффект появляется на клетке, где была взята фигура.</p>
+        <div class="capture-demo" id="capture-demo" aria-hidden="true"><span class="capture-demo-target"></span><span class="capture-demo-attacker">♞</span></div>
+        <button class="secondary" id="replay-capture">▶ Показать взятие</button>
+        <div class="effect-gallery" id="capture-options"></div>
       </details></div>
       <div class="surface settings-card settings-results"><details class="appearance-details"><summary><strong>Эффекты результата</strong></summary>
         <div class="preview-control-grid"><button id="preview-win" class="secondary">▶ Победа</button><button id="preview-loss" class="secondary">▶ Поражение</button></div>

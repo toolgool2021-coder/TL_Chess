@@ -11,7 +11,7 @@ import { checkedKing, resultFromMoves, resultForPosition } from './game-result.j
 import { pieceImage, availableSkins, skinName } from './pieces.js';
 import { BOARD_THEMES,boardTheme,applyBoardTheme } from './board-themes.js';
 import { ownPieceColor } from './skin-policy.js';
-import { MOVE_EFFECTS,effectId,playTrail,stagePoint } from './move-effects.js';
+import { MOVE_EFFECTS,CAPTURE_EFFECTS,effectId,captureEffectId,playTrail,playCapture,stagePoint } from './move-effects.js';
 import { REWARDS,RESULT_EFFECTS,PASS_TIERS,levelFor,requiredLevel,unlocked } from './progression.js';
 import { playResultEffect } from './result-effects.js';
 import { playBoardSound } from './board-preferences.js';
@@ -27,6 +27,7 @@ let mySkin=localStorage.getItem('tl-chess-my-skin') || localStorage.getItem('tl-
 if(!skins.includes(mySkin)) mySkin='classic';
 const myColor=()=>ownPieceColor(game,user?.uid,!!game && reviewing?.id===game.id);
 let trail=effectId(localStorage.getItem('tl-chess-trail'));
+let captureStyle=captureEffectId(localStorage.getItem('tl-chess-capture'));
 let winStyle=localStorage.getItem('tl-chess-win') || 'glow',lossStyle=localStorage.getItem('tl-chess-loss') || 'fade';
 const xp=()=>user?.profile?.xp||0;
 const rewardUnlocked=key=>user?.uid===ADMIN_UID||unlocked(key,xp());
@@ -34,7 +35,7 @@ const prefs={sound:localStorage.getItem('tl-chess-sound')!=='off',
   coords:localStorage.getItem('tl-chess-coords')!=='off',legal:localStorage.getItem('tl-chess-legal')!=='off'};
 let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null, authMode='login',stopLobby;
 const playerProfiles=new Map();
-let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, settling=false, matchIntroGame='',historyRequestId=0;
+let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, settling=false, matchIntroGame='',historyRequestId=0,historyReviewing=false;
 const marks=new Map();
 let hintOn = false, hintAbort, hintMove = '', checked = new Set(), checking = new Set(), inspectedOpponentTurns=new Map();
 const sideName = c => c === 'w' ? 'Белые' : 'Чёрные';
@@ -164,6 +165,8 @@ function setView(view, updateHash = true) {
   if (!['play','leaders','profile','settings','admin'].includes(view) || (view==='admin' && user?.uid!==ADMIN_UID)) view = 'play';
   const changed = currentView !== view;
   currentView = view;
+  if(view!=='play') historyReviewing=false;
+  $('analysis-return').hidden=!historyReviewing;
   if (changed) window.scrollTo(0, 0);
   document.querySelectorAll('.view').forEach(el => { el.hidden = el.id !== view + '-view'; });
   document.querySelectorAll('[data-view]').forEach(el => {
@@ -253,6 +256,8 @@ function applyRewardPreferences() {
   localStorage.setItem('tl-chess-my-skin',mySkin);
   const t=effectId(localStorage.getItem('tl-chess-trail'));
   trail=rewardUnlocked('trail:'+t)?t:'soft';
+  const c=captureEffectId(localStorage.getItem('tl-chess-capture'));
+  captureStyle=rewardUnlocked('capture:'+c)?c:'burst';
   const w=localStorage.getItem('tl-chess-win') || 'glow',l=localStorage.getItem('tl-chess-loss') || 'fade';
   winStyle=RESULT_EFFECTS.win.some(e=>e.id===w) && rewardUnlocked('win:'+w)?w:'glow';
   lossStyle=RESULT_EFFECTS.loss.some(e=>e.id===l) && rewardUnlocked('loss:'+l)?l:'fade';
@@ -278,6 +283,13 @@ function demoTrail() {
     const ring=document.createElement('span');ring.className='demo-land-ring';
     ring.style.left='31.25%';ring.style.top='68.75%';stage.append(ring);
   };
+}
+function demoCapture(id=captureStyle) {
+  const stage=$('capture-demo');
+  const square=stage?.querySelector('.capture-demo-target');
+  if(!stage||!square) return;
+  stage.querySelectorAll('.capture-burst').forEach(el=>el.remove());
+  playCapture(stage,square.getBoundingClientRect(),id);
 }
 function previewBoardCue(mate=false) {
   const stage=$('effect-demo'),event=$('demo-event');
@@ -316,6 +328,9 @@ function refreshRewards() {
   }
   choices('trail-options',MOVE_EFFECTS,'trail',trail,id=>{
     trail=id;localStorage.setItem('tl-chess-trail',id);demoTrail();
+  });
+  choices('capture-options',CAPTURE_EFFECTS,'capture',captureStyle,id=>{
+    captureStyle=id;localStorage.setItem('tl-chess-capture',id);demoCapture(id);
   });
   choices('win-options',RESULT_EFFECTS.win,'win',winStyle,id=>{
     winStyle=id;localStorage.setItem('tl-chess-win',id);
@@ -356,6 +371,7 @@ function setupMarkTools() {
   }
 }
 $('replay-effect').onclick=demoTrail;
+$('replay-capture').onclick=()=>demoCapture();
 $('preview-win').onclick=()=>playResultEffect($('effect-demo'),'win',winStyle);
 $('preview-loss').onclick=()=>playResultEffect($('effect-demo'),'loss',lossStyle);
 $('preview-check').onclick=()=>previewBoardCue(false);
@@ -408,6 +424,13 @@ function render() {
   const previewPiece=selectedPreview ? chess.get(selectedPreview.from) : null;
   const focusedSquare = document.activeElement?.dataset?.square;
   const previousSource = last && board.querySelector('[data-square="' + last.from + '"]')?.getBoundingClientRect();
+  const previousTarget = last && board.querySelector('[data-square="' + last.to + '"]');
+  const occupiedTarget=!!previousTarget?.querySelector('.chess-piece');
+  const enPassant=!!last&&last.from?.[0]!==last.to?.[0]&&last.from?.[1]!==last.to?.[1]&&
+    chess.get(last.to)?.type==='p'&&!occupiedTarget;
+  const previousCapture=occupiedTarget||enPassant;
+  const captureSquare=previousCapture?(enPassant?last.to[0]+last.from[1]:last.to):null;
+  const previousCaptureRect=captureSquare&&board.querySelector('[data-square="'+captureSquare+'"]')?.getBoundingClientRect();
   const fenKey = chess.fen();
   const animateMove = lastPosition && lastPosition !== fenKey && previousSource && lastRenderGame===markKey() && currentPly()===lastRenderPly+1 &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -457,8 +480,9 @@ function render() {
     if (dest) {
       const rect = dest.getBoundingClientRect();
       const stage=document.querySelector('.board-stage');
-      playBoardSound(result?'end':king?'check':last?.captured?'capture':'move',prefs.sound);
+      playBoardSound(result?'end':king?'check':previousCapture?'capture':'move',prefs.sound);
       playTrail(stage,stagePoint(stage,previousSource),stagePoint(stage,rect),trail,220);
+      if(previousCaptureRect) playCapture(stage,previousCaptureRect,captureStyle);
       dest.animate([{ transform:'translate(' + (previousSource.left-rect.left) + 'px,' + (previousSource.top-rect.top) + 'px)' },
         { transform:'translate(0,0)' }], { duration:220, easing:'cubic-bezier(.2,.75,.25,1)' });
     }
@@ -601,7 +625,7 @@ async function refreshGameHistory() {
       detail.textContent=(MODES[g.mode]?.label||g.mode)+' · '+Math.ceil((g.moves?.length||0)/2)+' ходов'+(g.updatedAt?.toDate?(' · '+g.updatedAt.toDate().toLocaleDateString()):'');
       result.className='history-result '+(outcome==='Победа'?'history-win':outcome==='Поражение'?'history-loss':'history-draw');result.textContent=outcome;
       open.className='secondary history-replay';open.textContent='Разбор';open.onclick=()=>run(async()=>{
-        const match=await client.request('get',{id:g.id});watch(g.id,match);setView('play');
+        const match=await client.request('get',{id:g.id});historyReviewing=true;watch(g.id,match);setView('play');
       });
       const meta=document.createElement('div');meta.className='history-match-meta';meta.append(title,detail);
       row.append(meta,result,open);list.append(row);
@@ -804,10 +828,16 @@ setInterval(() => {
 }, 5000);
 $('local-mode').onclick = () => {
   if (unsubscribe) unsubscribe();
-  reviewing=null; historyPly=null; pendingMove=null;premoves=[];premovePreview=-1;matchIntroGame='';$('match-intro').hidden=true;stopHint();
+  reviewing=null;historyReviewing=false;$('analysis-return').hidden=true; historyPly=null; pendingMove=null;premoves=[];premovePreview=-1;matchIntroGame='';$('match-intro').hidden=true;stopHint();
   unsubscribe = null; game = null; gameId = null; flipped = false; selected = null;
   $('invite').hidden=true; notice(); render();
 };
+$('profile-play').onclick=()=>setView('play');
+$('profile-local').onclick=()=>{
+  if(game?.status==='active'&&!confirm('Выйти из активной онлайн-партии и перейти к локальной игре?')) return;
+  $('local-mode').click();local=new Chess();setView('play');render();
+};
+$('analysis-return').onclick=()=>{historyReviewing=false;$('analysis-return').hidden=true;setView('profile');};
 $('resume').onclick = () => onlineAction(async () => {
   const id = localStorage.getItem('tl-chess-last-game');
   const g = await client.request('get', { id }); watch(id, g);
@@ -948,7 +978,7 @@ function profileDisplay() {
     name.textContent=user.profile.name;name.classList.toggle('admin-rgb-name',user.uid===ADMIN_UID);
     state.replaceChildren(document.createTextNode('Выполнен вход · '),name);
   } else $('auth-state').textContent=authMode==='register'?'Создай аккаунт, чтобы сохранить рейтинг и прогресс.':'Войди, чтобы играть онлайн и сохранять рейтинг.';
-  $('auth-title').hidden=!!user; $('auth-state').hidden=!!user; $('.auth-mode').hidden=!!user;
+  $('auth-title').hidden=!!user; $('auth-state').hidden=!!user; const authModePanel=document.querySelector('.auth-mode');if(authModePanel)authModePanel.hidden=!!user;
   $('auth-form').hidden=!!user; $('google-login').hidden=!!user; $('logout').hidden=!user;
   $('identity-surface').hidden=!user;
   $('profile-display-name').textContent=user ? user.profile.name : 'Гость';
@@ -1040,7 +1070,7 @@ async function login(method=authMode) {
   if(!signedIn) return;
   user=signedIn;
   $('password').value='';$('password-confirm').value='';notice();
-  applyRewardPreferences();refreshRewards();profileDisplay();render();setView('profile');
+  applyRewardPreferences();refreshRewards();profileDisplay();render();setView('play');
   notice((method==='register'?'Аккаунт создан':'Вход выполнен')+' · '+signedIn.profile.name);
 }
 $('google-login').onclick=()=>run(()=>login('google'));
