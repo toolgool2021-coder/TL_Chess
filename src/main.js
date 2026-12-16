@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 13296)
+Total output lines: 940
+
 import './style.css';
 import { Chess } from 'chess.js';
 import { createChessClient, ADMIN_UID } from './chess-client.js';
@@ -12,13 +15,13 @@ import { pieceImage, availableSkins, skinName } from './pieces.js';
 import { BOARD_THEMES,boardTheme,applyBoardTheme } from './board-themes.js';
 import { ownPieceColor } from './skin-policy.js';
 import { MOVE_EFFECTS,effectId,playTrail,stagePoint } from './move-effects.js';
-import { REWARDS,RESULT_EFFECTS,levelFor,requiredLevel,unlocked } from './progression.js';
+import { REWARDS,RESULT_EFFECTS,PASS_TIERS,levelFor,requiredLevel,unlocked } from './progression.js';
 import { playResultEffect } from './result-effects.js';
 import { playBoardSound } from './board-preferences.js';
 
 const $ = id => document.getElementById(id);
 const client = createChessClient();
-let local = new Chess(), user = null, game = null, gameId = null, unsubscribe;
+let local = new Chess(), user = null, game = null, gameId = null, unsubscribe, pendingMove=null;
 let selected = null, flipped = false, busy = false;
 let metricsEnabled = localStorage.getItem('tl-server-metrics') === 'yes';
 let lastPosition = '',lastRenderPly=-1,lastRenderGame='',lastResultFx='';
@@ -33,21 +36,35 @@ const prefs={sound:localStorage.getItem('tl-chess-sound')!=='off',
   coords:localStorage.getItem('tl-chess-coords')!=='off',legal:localStorage.getItem('tl-chess-legal')!=='off'};
 let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null;
 const playerProfiles=new Map();
-let historyPly=null, lastEventKey='', eventTimer, settling=false;
+let historyPly=null, lastEventKey='', eventTimer, settling=false, matchIntroGame='';
 const marks=new Map();
 let hintOn = false, hintAbort, hintMove = '', checked = new Set(), checking = new Set();
 const sideName = c => c === 'w' ? 'Белые' : 'Чёрные';
 const online = () => !!game;
-function allMoves() {return game ? game.moves : local.history({verbose:true});}
+function allMoves() {
+  const moves=game ? game.moves : local.history({verbose:true});
+  return pendingMove?.id===game?.id ? [...moves,pendingMove.move] : moves;
+}
 function position() {
-  if(historyPly===null) return game ? new Chess(game.fen) : local;
+  if(historyPly===null) {
+    if(!game) return local;
+    const live=new Chess(game.fen);
+    if(pendingMove?.id===game.id) live.move(pendingMove.move);
+    return live;
+  }
   const c=new Chess();
   for(const m of allMoves().slice(0,historyPly)) c.move({from:m.from,to:m.to,...(m.promotion?{promotion:m.promotion}:{})});
   return c;
 }
 const markKey=()=>game?.id||'local';
 function currentPly() {return historyPly===null?allMoves().length:historyPly;}
-function engineAllowed() {return user?.uid===ADMIN_UID && (!game || (reviewing?.id===game.id && game.white!==user.uid && game.black!==user.uid));}
+function engineAllowed() {
+  if(user?.uid!==ADMIN_UID) return false;
+  if(!game) return true;
+  const participant=game.white===user.uid||game.black===user.uid;
+  return game.status==='finished' || (!game.rated&&game.status==='active'&&participant) ||
+    (!!reviewing&&reviewing.id===game.id&&!reviewing.live);
+}
 const tools=boardTools({board:$('board'),overlay:$('board-overlay'),getContext:()=>{
   const ply=currentPly(),m=allMoves()[ply-1];
   return {key:markKey()+':'+position().fen(),flipped,hint:engineAllowed()?hintMove:'',mark:marks.get(markKey()+':'+ply),last:m?.to};
@@ -134,7 +151,8 @@ function setupAppearance() {
     const button=choiceButton(theme.id,theme.name,art);
     button.onclick=()=>{
       myBoard=theme.id;localStorage.setItem('tl-chess-board',myBoard);
-      applyBoardTheme(document.querySelector('.board-frame'),myBoard);updateAppearancePreview();
+      if(user) client.request('appearance',{boardTheme:myBoard}).then(()=>{user.profile.boardTheme=myBoard;}).catch(report);
+      applyBoardTheme(document.querySelector('.board-frame'),myBoard);updateAppearancePreview();render();
     };
     boards.append(button);
   }
@@ -180,6 +198,7 @@ function refreshRewards() {
     if(locked) {const label=document.createElement('span');label.className='reward-lock';label.textContent='Уровень '+requiredLevel(key);b.append(label);}
   }
   updateAppearancePreview();
+  updateSeasonPass();
   function choices(container,items,category,current,select) {
     const el=$(container);el.replaceChildren();
     for(const item of items) {
@@ -202,6 +221,17 @@ function refreshRewards() {
     lossStyle=id;localStorage.setItem('tl-chess-loss',id);
     playResultEffect($('effect-demo'),'loss',id);
   });
+}
+function updateSeasonPass() {
+  const level=levelFor(xp()).level;
+  $('pass-level').textContent='Уровень '+level;
+  const track=$('season-track');track.replaceChildren();
+  for(const tier of PASS_TIERS) {
+    const item=document.createElement('div');item.className='season-tier'+(level>=tier.level?' unlocked':'');
+    const marker=document.createElement('span');marker.className='season-tier-marker';marker.textContent=level>=tier.level?'✓':tier.level;
+    const label=document.createElement('small');label.textContent=tier.name;
+    item.append(marker,label);track.append(item);
+  }
 }
 function setupMarkTools() {
   const box=$('move-tool-marks');
@@ -260,7 +290,8 @@ function render() {
   const files = flipped ? 'hgfedcba' : 'abcdefgh';
   const ranks = flipped ? '12345678' : '87654321';
   const myTurn = historyPly!==null || (game && !!game.result) ? false : !game ? !chess.isGameOver() : (game.status === 'active' && game.id !== reviewing?.id && game[chess.turn() === 'w' ? 'white' : 'black'] === user?.uid);
-  const king=checkedKing(chess), result=historyPly===null ? (game ? game.result : resultForPosition(chess)) : null;
+  const king=checkedKing(chess), result=historyPly===null ? (game ?
+    (pendingMove?.id===game.id ? resultForPosition(chess)||game.result : game.result) : resultForPosition(chess)) : null;
   const legal = selected && myTurn ? chess.moves({ square:selected, verbose:true }) : [];
   const escapes=king && myTurn && !selected && !result ? chess.moves({verbose:true}) : [];
   const last = allMoves()[currentPly()-1];
@@ -324,13 +355,17 @@ function render() {
   $('bottom-name').textContent = playerName(flipped ? 'b' : 'w');
   renderPlayerIdentity();
   const outcome=result?.outcome || game?.outcome;
+  const participant=game&&user&&[game.white,game.black].includes(user.uid);
+  const lostOnline=!!finished&&!!participant&&!!outcome&&outcome!=='draw'&&game[outcome]!==user.uid;
+  const winnerUid=lostOnline?game[outcome]:null;
+  const winnerTheme=winnerUid===user?.uid?user?.profile?.boardTheme:playerProfiles.get(winnerUid)?.boardTheme;
+  applyBoardTheme(document.querySelector('.board-frame'),winnerTheme||myBoard);
   const resultText=outcome==='draw' ? 'Ничья' : outcome==='white' ? 'Победили белые' : outcome==='black' ? 'Победили чёрные' : 'Партия завершена';
   $('status').textContent = game?.status === 'review' ? 'На проверке' : game?.status === 'ready' ? 'Ожидание готовности' : game?.status === 'cancelled' ? 'Комната закрыта' : waiting ? 'Ожидание соперника' : finished ? resultText : king ? 'Шах' : 'Ход ' + (turn === 'w' ? 'белых' : 'чёрных');
   $('status-detail').textContent = finished ? (result?.reason==='checkmate' ? 'Мат' : 'Игра окончена') : king ? 'Король под боем' : waiting ? 'Отправь ссылку сопернику' : game?.status==='ready' ? 'Подтверди готовность' : game?.status==='review' ? 'Партия приостановлена' : selected ? 'Выбери поле для хода' : '';
   $('turn-indicator').classList.toggle('black', turn === 'b');
   $('turn-indicator').classList.toggle('in-check',!!king && !finished);
   const event=finished ? (result?.reason==='checkmate' ? 'Мат · '+resultText : resultText) : king && (!game || game.status==='active') ? 'Шах' : '';
-  const participant=game && user && [game.white,game.black].includes(user.uid);
   const personal=finished && participant && outcome && outcome!=='draw'
     ? (game[outcome]===user.uid ? 'Победа' : 'Поражение')+(result?.reason==='checkmate'?' · Мат':'') : event;
   showBoardEvent(personal, markKey()+':'+chess.fen()+':'+personal,finished);
@@ -355,84 +390,19 @@ function render() {
   if(game?.status==='ready') $('actions-section').open=true;
   $('ready-btn').disabled = !!game && (game.white===user?.uid ? game.readyWhite : game.readyBlack);
   $('engine-box').hidden = !engineAllowed();
+  $('engine-toggle').title=game?.status==='active'?'Доступно только в тренировочной партии без рейтинга':'Личный анализ Stockfish';
   $('online-open').hidden=!!game && !searching && game.status!=='waiting';
   $('search-shortcut').hidden=!searching;
   $('search-shortcut').onclick=()=>$('online-dialog').showModal();
   $('reset').hidden=!!game;
-  if(!engineAllowed() && hintOn) stopHint();
-  $('reset').hidden = !!game;
-  $('local-mode').hidden = !game;
-  $('resume').hidden = !!game || !localStorage.getItem('tl-chess-last-game');
-  updateClocks();
-  renderMoves();
-}
-function setAvatar(el,url) {
-  if(el.dataset.avatarUrl===String(url||'')) return;
-  el.dataset.avatarUrl=String(url||'');
-  el.replaceChildren(icon('user'));
-  if(!url) return;
-  let safe;
-  try { safe=imageUrl(url); } catch { return; }
-  const img=document.createElement('img');
-  img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';
-  img.onload=()=>{if(el.dataset.avatarUrl===url) el.replaceChildren(img);};
-  img.onerror=()=>{};img.src=safe;
-}
-function renderPlayerIdentity() {
-  for(const [slot,color] of [['top',flipped?'w':'b'],['bottom',flipped?'b':'w']]) {
-    const uid=game?.[color==='w'?'white':'black'];
-    const p=uid && uid===user?.uid ? user.profile : playerProfiles.get(uid);
-    const self=!!uid && uid===user?.uid;
-    $(slot+'-role').textContent=game ? (p?.username ? '@'+p.username+' · ' : '')+(self?'Ты':reviewing?.id===game.id?'Наблюдение':'Соперник') : 'Локальная игра';
-    $(slot+'-time').hidden=!game;
-    setAvatar($(slot+'-avatar'),p?.avatarUrl);
-  }
-}
-function loadPlayerProfiles(g) {
-  for(const uid of [g.white,g.black]) {
-    if(!uid || uid===user?.uid || playerProfiles.has(uid)) continue;
-    playerProfiles.set(uid,null);
-    client.publicProfile(uid).then(p=>{playerProfiles.set(uid,p);renderPlayerIdentity();})
-      .catch(()=>playerProfiles.delete(uid));
-  }
-}
-function localResult(chess) {
-  if (chess.isCheckmate()) return 'Мат';
-  return 'Ничья';
-}
-function choosePromotion(color) {
-  const dialog = $('promotion'), options = $('promotion-options');
-  options.replaceChildren();
-  return new Promise(resolve => {
-    let choice = null;
-    for (const type of ['q','r','b','n']) {
-      const btn = document.createElement('button');
-      btn.setAttribute('aria-label', ({q:'Ферзь',r:'Ладья',b:'Слон',n:'Конь'})[type]);
-      btn.append(pieceImage({ color, type }, mySkin, myColor()));
-      btn.onclick = () => { choice = type; dialog.close(); };
-      options.append(btn);
-    }
-    $('cancel-promotion').onclick = () => dialog.close();
-    dialog.addEventListener('close', () => resolve(choice), { once:true });
-    dialog.showModal();
-  });
-}
-async function selectSquare(sq, piece, target, myTurn) {
-  if (!myTurn || busy) return;
-  const chess = position();
-  if (selected && target) {
-    const from = selected;
-    let promotion;
-    if (target.promotion) {
-      promotion = await choosePromotion(chess.turn());
-      if (!promotion) return;
-    }
-    const move = { from, to:sq, ...(promotion ? { promotion } : {}) };
-    selected = null;
-    if (game) {
-      busy = true;
-      try { await client.request('move', { id:gameId, move }); notice(); }
-      finally { busy = false; }
+  $('classify-live-move').hidden=historyPly!==null||currentPly()===0;
+  if(!engine…1296 tokens truncated…         game=await client.request('get',{id:gameId});pendingMove=null;render();
+        }
+        notice();
+      } catch(e) {
+        if(pendingMove===pending) {pendingMove=null;render();}
+        throw e;
+      } finally { busy = false; }
     } else { local.move(move); render(); refreshHint(); }
     
   } else {
@@ -441,7 +411,7 @@ async function selectSquare(sq, piece, target, myTurn) {
   }
 }
 function renderMoves() {
-  const moves=game ? game.san : local.history();
+  const moves=game ? [...game.san,...(pendingMove?.id===game.id?[pendingMove.san]:[])] : local.history();
   $('move-count').textContent=moves.length;
   const ply=currentPly(),list=$('move-list');list.replaceChildren();
   $('ply-label').textContent=ply+' / '+moves.length;
@@ -456,7 +426,13 @@ function renderMoves() {
     for(let j=i;j<Math.min(i+2,moves.length);j++) {
       const b=document.createElement('button');b.className='move-choice'+(ply===j+1?' current':'');
       const mark=CLASSIFICATIONS.find(c=>c.id===marks.get(markKey()+':'+(j+1)));
-      b.textContent=moves[j]+(mark?' '+mark.symbol:'');
+      b.append(document.createTextNode(moves[j]));
+      if(mark) {
+        const badge=document.createElement('span');badge.className='move-classification';badge.title=mark.label;
+        if(mark.image) {const image=document.createElement('img');image.src=mark.image;image.alt=mark.label;badge.append(image);}
+        else badge.textContent=mark.symbol;
+        b.append(badge);
+      }
       b.onclick=()=>goPly(j+1);row.append(b);
     }
     list.append(row);
@@ -487,6 +463,7 @@ $('classify-move').onclick=()=>{
   $('classify-dialog').showModal();
 };
 $('close-classify').onclick=()=>$('classify-dialog').close();
+$('classify-live-move').onclick=()=>$('classify-move').click();
 $('draw-toggle').onclick=()=>tools.toggle();
 document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{
   tools.color(b.dataset.color);
@@ -522,7 +499,7 @@ setInterval(() => {
 }, 5000);
 $('local-mode').onclick = () => {
   if (unsubscribe) unsubscribe();
-  reviewing=null; historyPly=null; stopHint();
+  reviewing=null; historyPly=null; pendingMove=null;matchIntroGame='';$('match-intro').hidden=true;stopHint();
   unsubscribe = null; game = null; gameId = null; flipped = false; selected = null;
   $('invite').hidden=true; notice(); render();
 };
@@ -548,7 +525,8 @@ async function onlineAction(fn) {
 }
 function watch(id, initialGame = null) {
   if (unsubscribe) unsubscribe();
-  if(gameId!==id) $('invite').hidden=true;
+  const newGame=gameId!==id;
+  if(newGame) { $('invite').hidden=true;pendingMove=null;matchIntroGame=''; }
   gameId = id; game = initialGame; selected = null; historyPly=null;
   if($('online-dialog').open) $('online-dialog').close();
   flipped = !!user && initialGame?.black === user.uid;
@@ -557,9 +535,12 @@ function watch(id, initialGame = null) {
   if (game) {loadPlayerProfiles(game);render();}
   unsubscribe = client.watchGame(id, g => {
     if (!g) { notice('Партия не найдена.'); return; }
+    const previousStatus=game?.status;
+    if(pendingMove?.id===g.id&&g.moves.length>pendingMove.baseCount) pendingMove=null;
     const first = !game; game = g; selected = null; loadPlayerProfiles(g);
     if (first) flipped = !!user && g.black === user.uid;
     render();
+    if(previousStatus==='ready'&&g.status==='active'&&!g.moves.length) showMatchIntro(g);
     if(g.status==='finished' && user && [g.white,g.black].includes(user.uid)) {
       client.signIn().then(u=>{if(user?.uid===u.uid){user=u;applyRewardPreferences();refreshRewards();profileDisplay();}}).catch(()=>{});
     }
@@ -567,7 +548,7 @@ function watch(id, initialGame = null) {
       inspectOpponent(g);
       if(g.result) run(()=>maybeClaim(g));
     }
-    if(hintOn && reviewing?.id===g.id) refreshHint();
+    if(hintOn && engineAllowed()) refreshHint();
   }, report);
   setView('play');
 }
@@ -623,9 +604,9 @@ function showBoardEvent(text,key,finished=false) {
   if(!text || historyPly!==null) {el.hidden=true;lastEventKey='';return;}
   if(key===lastEventKey) return;
   lastEventKey=key; clearTimeout(eventTimer);
-  el.textContent=text; el.hidden=false; el.classList.toggle('result-event',finished);
+  el.textContent=text; el.hidden=false; el.classList.toggle('result-event',finished);el.classList.toggle('check-event',text==='Шах');
   el.classList.remove('play-event'); void el.offsetWidth; el.classList.add('play-event');
-  eventTimer=setTimeout(()=>{el.hidden=true;},2200);
+  eventTimer=setTimeout(()=>{el.hidden=true;},finished?3600:2100);
 }
 $('accept-claim').onclick=()=>run(()=>client.request('accept_claim',{id:gameId}));
 function profileDisplay() {
@@ -718,7 +699,7 @@ $('analytics').onchange=()=>{
 };
 function stopHint() {
   hintOn=false; hintAbort?.abort(); hintMove='';
-  $('engine-result').hidden=true; $('engine-toggle').textContent='Подсказка Stockfish';
+  $('engine-result').hidden=true; $('engine-toggle').textContent='Stockfish · анализ';
 }
 async function refreshHint() {
   if(!hintOn || !engineAllowed()) return;
@@ -734,7 +715,7 @@ async function refreshHint() {
 $('engine-toggle').onclick=()=>{
   if(!engineAllowed()) return;
   if(hintOn) {stopHint();render();return;}
-  hintOn=true; $('engine-toggle').textContent='Скрыть Stockfish'; refreshHint();
+  hintOn=true; $('engine-toggle').textContent='Скрыть анализ'; refreshHint();
 };
 // Background fair-play checks never expose engine suggestions to players.
 async function inspectOpponent(g) {
