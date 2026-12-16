@@ -508,13 +508,13 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 /* Desktop chess layout: keep the board and controls close, and use the wide screen. */
 @media(min-width:901px){
  main{max-width:1500px;padding-left:32px;padding-right:32px}
- .page-heading{width:min(100%,1160px);margin-left:auto;margin-right:auto}
- .game-layout{width:min(100%,1160px);margin:0 auto;grid-template-columns:minmax(0,1fr) minmax(300px,340px);gap:24px}
- .board-area{width:min(100%,min(68vh,720px));justify-self:end}
+ .page-heading{width:min(100%,min(calc(68vh + 364px),1084px));margin-left:auto;margin-right:auto}
+ .game-layout{width:fit-content;max-width:100%;margin:0 auto;grid-template-columns:minmax(0,min(68vh,720px)) minmax(300px,340px);gap:24px;justify-content:center}
+ .board-area{width:100%;justify-self:stretch}
  .game-panel{width:100%;align-self:start;padding:18px}
 }
-@media(min-width:901px) and (max-height:780px){.board-area{width:min(100%,min(66vh,620px))}}
-@media(min-width:901px) and (min-width:1600px){.board-area{width:min(100%,min(70vh,760px))}}
+@media(min-width:901px) and (max-height:780px){.game-layout{grid-template-columns:minmax(0,min(66vh,620px)) minmax(300px,340px)}.page-heading{width:min(100%,min(calc(66vh + 364px),984px))}}
+@media(min-width:901px) and (min-width:1600px){.game-layout{grid-template-columns:minmax(0,min(70vh,760px)) minmax(300px,340px)}.page-heading{width:min(100%,min(calc(70vh + 364px),1124px))}}
 
 /* Settings use the desktop canvas instead of a phone-width column. */
 @media(min-width:901px){
