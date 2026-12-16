@@ -59,6 +59,10 @@
             <button id="classify-live-move" class="secondary" title="Оценить последний ход" hidden>✦ Оценить ход</button>
             <button id="flip" class="secondary" aria-label="Повернуть доску"><svg><use href="#i-flip"/></svg><span>Повернуть</span></button>
           </div>
+          <div id="premove-banner" class="premove-banner" role="status" hidden>
+            <span><strong>Премув готов</strong><small id="premove-label">Выполнится, если ход останется легальным</small></span>
+            <button id="cancel-premove" class="secondary" type="button">Отменить</button>
+          </div>
           <div id="draw-tools" class="draw-tools" hidden>
             <p>Выбери цвет для стрелки или значок для отметки клетки.</p>
             <div class="draw-options">

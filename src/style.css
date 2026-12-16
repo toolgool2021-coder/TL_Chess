@@ -505,6 +505,30 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 }
 @media(prefers-reduced-motion:reduce){.admin-rgb-name{background-position:50% 0}.demo-land-ring,.demo-event.play-event{animation:none}.effect-demo-piece{transition:none}}
 
+/* Premoves: clear visual queue state without adding another toolbar row. */
+.square.premove-source::before,.square.premove-target::before{content:"";position:absolute;inset:7%;z-index:1;border:2px dashed #3f9fe9;border-radius:12%;pointer-events:none;box-shadow:0 0 14px #42aaff55}
+.square.premove-target::before{inset:12%;border-style:solid;border-color:#63c5ff;background:#49aef22b;animation:premove-pulse 1.2s ease-in-out infinite alternate}
+.premove-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0 2px;padding:10px 12px;border:1px solid #56a9e57a;border-radius:12px;background:linear-gradient(115deg,#172b3d,#242238);box-shadow:inset 3px 0 #58b9ff,0 8px 22px #08091440}
+.premove-banner>span{min-width:0}
+.premove-banner strong,.premove-banner small{display:block}
+.premove-banner strong{font-size:13px;color:#bce7ff}
+.premove-banner small{font-size:11px;line-height:1.4;color:#b2b2c8;margin-top:2px}
+.premove-banner button{min-height:36px;flex:none;padding:6px 10px}
+@keyframes premove-pulse{to{box-shadow:0 0 20px #42aaff90;filter:brightness(1.18)}}
+
+/* Finish the play surface with deliberate spacing and quiet motion. */
+.page-heading h1{letter-spacing:-1.7px}
+.player-bar{padding-inline:4px}
+.player .avatar{transition:transform .2s ease,box-shadow .2s ease}
+.player:hover .avatar{transform:translateY(-1px);box-shadow:0 5px 16px #08071155}
+.board-frame{border-radius:16px}
+.board{border-radius:10px}
+.square.last{box-shadow:inset 0 0 0 100px #c6abff66}
+.game-panel{backdrop-filter:blur(12px)}
+.panel-section{transition:border-color .2s ease}
+.panel-section[open]{border-color:#725f9d}
+@media(prefers-reduced-motion:reduce){.square.premove-target::before{animation:none}.player .avatar{transition:none}}
+
 /* Desktop chess layout: keep the board and controls close, and use the wide screen. */
 @media(min-width:901px){
  main{max-width:1500px;padding-left:32px;padding-right:32px}
