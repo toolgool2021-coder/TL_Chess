@@ -38,8 +38,8 @@ export function boardTools({board,overlay,getContext,onChange}) {
     else placed().set(square,markId);
     render();
   }
-  function arrow(a,flipped,engine=false) {
-    const mark=engine?CLASSIFICATIONS.find(x=>x.id==='best'):null;
+  function arrow(a,flipped,engine=false,grade='best') {
+    const mark=engine?CLASSIFICATIONS.find(x=>x.id===grade)||CLASSIFICATIONS.find(x=>x.id==='best'):null;
     const c=engine?(mark?.color||'#78b84a'):ARROW_COLORS[a.color];
     if(a.from===a.to) {
       const p=squarePoint(a.from,flipped);
@@ -100,7 +100,7 @@ export function boardTools({board,overlay,getContext,onChange}) {
     for(const a of list()) arrow(a,ctx.flipped);
     if(preview) arrow(preview,ctx.flipped);
     if(ctx.hint && /^[a-h][1-8][a-h][1-8]/.test(ctx.hint))
-      arrow({from:ctx.hint.slice(0,2),to:ctx.hint.slice(2,4)},ctx.flipped,true);
+      arrow({from:ctx.hint.slice(0,2),to:ctx.hint.slice(2,4)},ctx.flipped,true,ctx.hintMark||'best');
     if(ctx.mark && ctx.last) badge(ctx.mark,ctx.last,ctx.flipped);
     for(const [square,id] of placed()) badge(id,square,ctx.flipped);
   }
