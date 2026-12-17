@@ -712,7 +712,7 @@ button:disabled{cursor:not-allowed;filter:saturate(.55);opacity:.58}
 
 .board-history-controls{margin:10px 0 0;display:grid;grid-template-columns:44px minmax(52px,1fr) 44px auto;align-items:center;gap:8px}.board-history-controls button{min-height:44px}.board-history-controls #ply-label{text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}.board-history-controls #live-ply{padding-inline:14px;white-space:nowrap}@media(max-width:700px){.board-history-controls{margin:8px 0 12px;gap:6px}.board-history-controls button{min-height:42px;padding:8px 10px}.board-history-controls #live-ply{font-size:13px}}
 
-/* Stockfish candidate lines */
+/* Private analysis candidate lines */
 .engine-candidates{display:grid;gap:7px;margin-top:10px}
 .engine-candidate{display:grid;grid-template-columns:28px 42px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:#211f30;text-align:left}
 .engine-candidate.selected{border-color:var(--accent);background:#332c4a;box-shadow:0 0 0 1px #aa93fa44}
@@ -774,6 +774,12 @@ button:disabled{cursor:not-allowed;filter:saturate(.55);opacity:.58}
 .bot-dialog select{width:100%;min-height:48px;padding:10px 13px;border:1px solid var(--line,#3a3548);border-radius:13px;background:var(--surface,#211e2b);color:inherit;font:inherit}
 .bot-dialog-note{margin:14px 0;color:var(--muted,#aaa);font-size:.84rem;line-height:1.5}
 .bot-dialog #bot-start{width:100%;margin-top:8px}
-.bot-speech{display:block;margin-top:5px;color:#c8b5ff;font-size:.88rem;animation:bot-speech-in .24s ease-out both}
+.bot-speech-dock{position:sticky;top:70px;z-index:4;display:flex;align-items:flex-start;gap:11px;width:min(100%,760px);margin:0 auto 12px;padding:10px 13px;border:1px solid #51446d;border-radius:14px;background:linear-gradient(115deg,#252137f5,#1b1a29f5);box-shadow:0 7px 22px #09081155;backdrop-filter:blur(12px)}
+.bot-speech-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:#aa93fa20;color:#c8b5ff;font-size:17px}
+.bot-speech-dock small{display:block;color:#b9a5ef;font-size:9px;letter-spacing:1.2px;font-weight:800}
+.bot-speech{display:block;margin-top:2px;color:#efedfa;font-size:.88rem;line-height:1.4}
+.bot-speech.is-new{animation:bot-speech-in .24s ease-out both}
 @keyframes bot-speech-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.bot-speech{animation:none}}
+@media(max-width:900px){.bot-speech-dock{top:60px}}
+@media(max-width:480px){.bot-speech-dock{top:56px;margin-bottom:9px;padding:9px 11px;border-radius:12px}}
+@media(prefers-reduced-motion:reduce){.bot-speech.is-new{animation:none}}
