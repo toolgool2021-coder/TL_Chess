@@ -695,7 +695,7 @@ function render() {
   $('review-engine-box').hidden=!canAnalyzeReview();
   $('review-engine-start').disabled=!canAnalyzeReview();
   $('review-engine-start').textContent=reviewAbort?'Остановить анализ':game?.status==='active'?'✦ Оценить ходы сейчас':'✦ Анализировать партию';
-  $('engine-toggle').title='Личный анализ Stockfish. Рекомендации видны только администратору.';
+  $('engine-toggle').title='Личные игровые подсказки. Видны только администратору.';
   const canStartNext=!game||['finished','cancelled'].includes(game.status);
   $('online-open').hidden=!canStartNext&&!searching&&game.status!=='waiting';
   $('online-open').lastElementChild.textContent=game&&canStartNext?'Новая партия':'Онлайн';
@@ -707,8 +707,9 @@ function render() {
   $('reset').hidden = !!game;
   $('local-mode').hidden = !game;
   $('bot-open').hidden = !!game;
-  $('bot-speech').hidden = !localBot;
-  $('bot-speech').textContent = localBot ? (botSpeech || 'Бот готов к партии.') : '';
+  const speechDock=$('bot-speech-dock'),speech=$('bot-speech');speechDock.hidden=!localBot;
+  const speechText=localBot?(botSpeech||'Соперник готов к партии.') : '';
+  if(speech.textContent!==speechText){speech.textContent=speechText;speech.classList.remove('is-new');void speech.offsetWidth;speech.classList.add('is-new');}
   $('resume').hidden = !!game || !localStorage.getItem('tl-chess-last-game');
   updateClocks();
   renderMoves();
@@ -740,7 +741,7 @@ function renderPlayerIdentity() {
     $(slot+'-name').onkeydown=uid?e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPlayerProfile(uid);}}:null;
     if(!game&&localBot){
       const isBot=color===localBot.color;
-      $(slot+'-name').textContent=isBot?'Бот · '+localBot.rating:'Ты';
+      $(slot+'-name').textContent=isBot?localBot.name+' · '+localBot.rating:'Ты';
       $(slot+'-role').textContent=isBot?'Тренировка · условная сила':'Локальная партия';
     } else if(!game) {
       $(slot+'-name').textContent=color==='w'?'Белые':'Чёрные';
@@ -909,7 +910,7 @@ async function selectSquare(sq, piece, target, myTurn) {
         if(pendingMove===pending) {pendingMove=null;render();}
         throw e;
       } finally { busy = false; }
-    } else { local.move(move); render(); refreshHint(); if(localBot && local.turn()===localBot.color) runBotTurn(); }
+    } else { const played=local.move(move); if(localBot)botSpeech=botLine(localBot.rating,{move:played,position:local,actor:'player',personaId:localBot.personaId}); render(); refreshHint(); if(localBot && local.turn()===localBot.color) runBotTurn(); }
     
   } else {
     selected = piece?.color === chess.turn() ? sq : null;
@@ -953,10 +954,10 @@ $('review-engine-start').onclick=async()=>{
     for(const move of moves){const result=chess.move({from:move.from,to:move.to,...(move.promotion?{promotion:move.promotion}:{})});if(!result)throw Error('Не удалось восстановить ходы партии.');played.push(result);fens.push(chess.fen());}
   } catch(e){$('review-engine-status').textContent=e.message;return;}
   const controller=new AbortController();reviewAbort=controller;
-  $('review-engine-status').textContent='Stockfish анализирует позиции: 0 / '+fens.length;
+  $('review-engine-status').textContent='Выполняется личный разбор: 0 / '+fens.length;
   renderMoves();
   try {
-    const evaluations=await analyzePositions(fens,8,(done,total)=>{$('review-engine-status').textContent='Stockfish анализирует позиции: '+done+' / '+total;},controller.signal);
+    const evaluations=await analyzePositions(fens,8,(done,total)=>{$('review-engine-status').textContent='Выполняется личный разбор: '+done+' / '+total;},controller.signal);
     const labels=played.map((move,index)=>{
       const pos=new Chess(fens[index]);
       const result=classifyEngineMove(evaluations[index],evaluations[index+1],move,pos.moves().length===1,new Chess(fens[index+1]));
@@ -1032,7 +1033,7 @@ setInterval(() => {
     if (Date.now() - game.lastMoveAt >= game.remaining[side]) client.request('timeout', { id:gameId }).catch(() => {});
   }
 }, 5000);
-function botLine(rating){
+function randomBotLine(rating){
   const lines=rating<500?[
     'Я только разминаюсь. Поехали!','Ой, кажется, я поторопился.','Давай без спешки, я учусь.','Хороший ход, я его заметил!','Кажется, я нашёл свою фигуру.','Хм, этот ход неожиданнее, чем я думал.','Сыграем ещё партию после этой?','Я стараюсь не зевать.','Ничего, план у меня ещё есть.','Вот это уже интересная позиция.','Я пока присматриваюсь к доске.','Не отвлекайся, я почти придумал ход.','Похоже, я оставил фигуру без защиты.','Каждый ход — новый шанс!','Так, где тут мой конь?','Ты хорошо держишься.','Я запомню этот приём.','Сейчас попробую сыграть поаккуратнее.','Мне нравится этот дебют.','Осторожно, я тоже могу удивить!'
   ]:rating<1200?[
@@ -1044,32 +1045,66 @@ function botLine(rating){
   ];
   return lines[Math.floor(Math.random()*lines.length)];
 }
+const BOT_PERSONAS={
+ luna:{name:'Луна',trait:'спокойная и внимательная',hello:['Привет! Сыграем спокойно и посмотрим, куда приведёт партия.','Я Луна. Не спеши: хороший план важнее суеты.'],general:['Хороший темп. Я спокойно оцениваю позицию.','Не торопись, у нас ещё много вариантов.','Позиция меняется постепенно.','Сохраняй спокойствие: один ход ещё ничего не решает.','Я выбираю осторожное продолжение.'],opening:['Первые два хода позади. Уже намечается план.','Разминка закончена. Посмотрим, как изменится центр.'],capture:['Я забрала {piece}, но проверю, не была ли это ловушка.','Ты забрал мою {piece}. Хорошо заметил возможность.','Взятие сделано. Теперь важно не потерять темп.'],check:['Шах. Сначала проверю безопасные ответы.','Ты поставил шах. Я спокойно ищу защиту.'],castle:['Рокировка завершена: король в безопасности.','Увела короля в укрытие. Теперь подключу ладьи.'],promotion:['Превращение меняет расчёт. Проверю новые угрозы.','Пешка выросла в силе. Позиция стала интереснее.'],mate:['Мат. Эта партия получилась напряжённой до конца.','Хорошо сыграно. Спасибо за партию!'],draw:['Ничья. Похоже, сегодня силы равны.','Хорошая борьба, партия завершилась вничью.']},
+ tactician:{name:'Тактик',trait:'любит комбинации и активную игру',hello:['Тактик на доске. Проверяй каждый шах и взятие.','Начинаем. Я буду искать активные ходы.'],general:['Есть идея. Теперь проверю, работает ли она.','Позиция просит конкретного решения.','Сейчас решают темпы.','Проверю тактические ресурсы.','Твой ход заставил меня пересчитать вариант.'],opening:['Два первых хода сыграны. Центр уже становится целью.','Разогрев закончен. Где откроется линия?'],capture:['Забираю {piece}. Теперь проверю ответное взятие.','Ты забрал мою {piece}. Чистая тактика.','Взятие замечено. Считаем продолжение.'],check:['Шах! Проверяй все легальные ответы.','Ты нашёл шах. Проверю, можно ли закрыть линию.'],castle:['Рокировка сделана. Король в безопасности, ладья входит в игру.','Увожу короля и подключаю ладью.'],promotion:['Превращение! Теперь надо пересчитать угрозы.','Новая ферзь меняет позицию. Проверю ответы.'],mate:['Мат! Комбинация доведена до конца.','Ты нашёл форсированное завершение. Отлично.'],draw:['Ничья. Никто не нашёл решающего прорыва.','Точный баланс. Партия вничью.']},
+ pixel:{name:'Пиксель',trait:'лёгкий и шутливый',hello:['Пиксель загружен. Пешки готовы к приключению!','Привет! Мой внутренний конь уже разминается.'],general:['Мои пешки одобряют этот ход.','Доска пытается меня запутать. Пока не выходит.','Позиция стала интереснее. Пять звёзд!','Я не паникую. Это просто загрузка тактики.','Продолжаем. Доска пока не сломалась.'],opening:['Первые два хода прошли без потерь. Уже успех!','Разминка окончена. Пешки перестали зевать.'],capture:['Забираю {piece}. Она стояла без присмотра.','Ты забрал мою {piece}. Она вернётся в следующей партии.','Взятие выполнено. Фигуры почти не пострадали.'],check:['Шах! Король ищет запасной маршрут.','Ты поставил шах. Сейчас найду выход без паники.'],castle:['Рокировка! Король переехал, адрес не сообщаем.','Ладья наконец-то вышла из дома.'],promotion:['Пешка повысилась! Новая звезда доски.','Превращение готово. Карьера пошла вверх.'],mate:['Мат! Король нажал «завершить партию».','Отличный финал. Пиксель признаёт комбинацию.'],draw:['Ничья! Фигуры пожали руки.','Хорошая партия и повод на реванш.']},
+ captain:{name:'Капитан',trait:'объясняет планы и поддерживает',hello:['Я Капитан. Будем замечать идеи по ходу партии.','Начинаем тренировку. Оценивай угрозы после каждого хода.'],general:['Сначала оцени угрозы, потом выбирай план.','Проверь центр и безопасность короля.','Подумай, какая фигура осталась без защиты.','Хорошая тренировка: ищи не один ход, а идею.','Сравни активность фигур и их защиту.'],opening:['Первые два хода позади. Развивай фигуры и борись за центр.','После первых ходов оцени развитие и безопасность короля.'],capture:['Забираю {piece}. Проверь, что открылось на линии.','Ты забрал мою {piece}. Теперь оцени открывшиеся поля.','После взятия сравни материал и активность фигур.'],check:['Шах. Проверь уход, блок и возможность взять атакующую фигуру.','Ты поставил шах. Сначала найду безопасный ответ.'],castle:['Рокировка завершена. Король в безопасности, ладьи готовы.','Теперь подумай, какую ладью подключить первой.'],promotion:['Превращение изменило баланс. Проверь новые угрозы.','Новая фигура усилила атаку. Следи за королём.'],mate:['Мат. Отличная работа: ты довёл атаку до конца.','Запомни, как появилась решающая угроза.'],draw:['Ничья — полезная позиция для разбора.','Обе стороны нашли защиту. Хорошая партия.']},
+ shadow:{name:'Тень',trait:'немногословный и загадочный',hello:['Я Тень. Начнём тихо, но внимательно.','Доска уже всё знает. Посмотрим на первый ход.'],general:['Ход сделан. Позиция запомнила его.','Тишина перед следующим решением.','Ничего не решено. Пока.','Иногда спокойный ход опаснее атаки.','Фигуры меняют равновесие.'],opening:['Два первых хода позади. Партия просыпается.','Первые ходы сделаны. Центр пока молчит.'],capture:['{piece} исчезла с доски. Баланс изменился.','Ты забрал мою {piece}. Я этого не забуду.','Фигура снята. У позиции другая форма.'],check:['Шах. Королю придётся раскрыть следующий шаг.','Ты поставил шах. План меняется.'],castle:['Рокировка. Король исчез из центра.','Увёл короля в тень.'],promotion:['Пешка стала сильнее. На доске новый голос.','Превращение меняет равновесие.'],mate:['Мат. Тишина.','Ты увидел то, что скрывала позиция.'],draw:['Ничья. Равновесие сохранилось.','Сегодня доска не выбрала сторону.']}
+};
+function botLine(rating,{move=null,position=null,actor='bot',event=null,personaId='luna'}={}){
+ const persona=BOT_PERSONAS[personaId]||BOT_PERSONAS.luna,ply=position?.history().length||0;
+ if(!event){
+  if(position?.isCheckmate())event='mate';
+  else if(position?.isDraw())event='draw';
+  else if(position?.isCheck())event='check';
+  else if(move?.captured)event='capture';
+  else if(move?.promotion)event='promotion';
+  else if(move?.flags?.includes('k')||move?.flags?.includes('q'))event='castle';
+  else if(actor==='bot'&&(ply===2||ply===4))event='opening';
+  else event='general';
+ }
+ let lines=event==='greeting'?persona.hello:persona[event]||persona.general;
+ if(event==='general')lines=[...lines,randomBotLine(rating)];
+ if(event==='capture'){
+  const pieces={p:'пешку',n:'коня',b:'слона',r:'ладью',q:'ферзя'};
+  const captured=pieces[move?.captured]||'фигуру';
+  lines=lines.map(line=>line.replaceAll('{piece}',captured));
+ }
+ if(event==='check'&&actor==='bot')lines=lines.filter(line=>!line.startsWith('Ты '));
+ if(event==='check'&&actor==='player')lines=lines.filter(line=>line.startsWith('Ты '));
+ if(event==='capture'&&actor==='bot')lines=lines.filter(line=>!line.startsWith('Ты '));
+ if(event==='capture'&&actor==='player')lines=lines.filter(line=>line.startsWith('Ты '));
+ return lines[Math.floor(Math.random()*lines.length)];
+}
 async function runBotTurn(){
   if(!localBot||game||local.turn()!==localBot.color||local.isGameOver()||busy||historyPly!==null)return;
   const generation=botGeneration, controller=new AbortController();botAbort=controller;busy=true;
-  botSpeech='Думаю над ходом…';notice('');render();
+  notice('');render();
   try {
     const fen=local.fen(),uci=await playBotMove(fen,localBot.rating,controller.signal);
     if(generation!==botGeneration||controller.signal.aborted||!localBot||local.fen()!==fen)return;
     if(!uci||uci.length<4)throw new Error('Бот не нашёл допустимый ход.');
     const move=local.move({from:uci.slice(0,2),to:uci.slice(2,4),...(uci.length>4?{promotion:uci[4]}:{})});
     if(!move)throw new Error('Ход бота не прошёл проверку правил.');
-    botSpeech=botLine(localBot.rating);
+    botSpeech=botLine(localBot.rating,{move,position:local,actor:'bot',personaId:localBot.personaId});
   } catch(error){if(!controller.signal.aborted&&generation===botGeneration)notice(error.message||'Не удалось получить ход бота.');}
   finally {if(generation===botGeneration){busy=false;botAbort=null;render();refreshHint();}}
 }
 function startBotGame(){
   const color=$('bot-side').value==='b'?'b':'w',rating=Math.max(100,Math.min(3000,Number($('bot-rating').value)||1200));
   botGeneration++;botAbort?.abort();botAbort=null;busy=false;game=null;gameId=null;reviewing=null;historyReviewing=false;historyPly=null;pendingMove=null;premoves=[];premovePreview=-1;
-  localBot={color:color==='w'?'b':'w',rating};local=new Chess();flipped=color==='b';selected=null;botSpeech='Удачи! Выбирай первый ход.';stopHint();
+  const personaId=$('bot-persona').value||'luna',persona=BOT_PERSONAS[personaId]||BOT_PERSONAS.luna;
+  localBot={color:color==='w'?'b':'w',rating,personaId,name:persona.name};local=new Chess();flipped=color==='b';selected=null;botSpeech=botLine(rating,{event:'greeting',personaId});stopHint();
   for(const key of marks.keys())if(key.startsWith('local:'))marks.delete(key);
-  $('bot-dialog').close();notice('Тренировка с ботом · условная сила '+rating+'.');render();
+  $('bot-dialog').close();notice('Тренировка с '+persona.name+' · условная сила '+rating+'.');render();
   if(localBot.color==='w')runBotTurn();
 }
 $('bot-open').onclick=()=>{if(game)return;$('bot-dialog').showModal();};
 $('bot-close').onclick=()=>$('bot-dialog').close();
 $('bot-rating').replaceChildren(...Array.from({length:59},(_,i)=>{const value=100+i*50,option=document.createElement('option');option.value=String(value);option.textContent=value+' · условная сила';return option;}));
 $('bot-rating').value=localStorage.getItem('tl-chess-bot-rating')||'1200';
+$('bot-persona').value=localStorage.getItem('tl-chess-bot-persona')||'luna';$('bot-persona').onchange=()=>localStorage.setItem('tl-chess-bot-persona',$('bot-persona').value);
 $('bot-rating').onchange=()=>localStorage.setItem('tl-chess-bot-rating',$('bot-rating').value);
 $('bot-start').onclick=startBotGame;
 $('local-mode').onclick = () => {
@@ -1362,7 +1397,7 @@ $('analytics').onchange=()=>{
 };
 function stopHint() {
   hintOn=false; hintAbort?.abort(); hintMove='';engineVariations=[];engineFen='';selectedVariation='';
-  $('engine-result').hidden=true;$('engine-candidates').hidden=true;$('engine-toggle').textContent='Stockfish · анализ';
+  $('engine-result').hidden=true;$('engine-candidates').hidden=true;$('engine-toggle').textContent='Личные подсказки · анализ';
 }
 function variationScore(v) {
   if(v.mate!==null)return v.mate>0?100000-Math.abs(v.mate)*1000:-100000+Math.abs(v.mate)*1000;
@@ -1446,7 +1481,7 @@ async function refreshHint() {
   if(!hintOn||!engineAllowed())return;
   hintAbort?.abort();hintAbort=new AbortController();
   const signal=hintAbort.signal,fen=position().fen();engineFen='';
-  $('engine-result').hidden=false;$('engine-result').textContent='Stockfish ищет лучшие варианты…';
+  $('engine-result').hidden=false;$('engine-result').textContent='Ищу продолжения…';
   $('engine-candidates').hidden=true;
   try {
     const variations=await analyzeVariations(fen,7,3,signal);
@@ -1541,7 +1576,7 @@ async function loadReports() {
       $('review-controls').hidden=false;
       $('verify-result').textContent='';
       $('review-info').textContent='Партия '+g.id+' · UID '+r.suspect;
-      notice('Открыта проверка. Можно включить Stockfish.');
+      notice('Открыта проверка. Можно включить личные подсказки.');
     }); list.append(b);
   }
 }
@@ -1560,7 +1595,7 @@ $('refresh-live').onclick=()=>run(async()=>{
 $('verify-report').onclick=()=>run(async()=>{
   if(!reviewing || reviewing.live || !game) return;
   const r=reviewing,g=game;
-  $('verify-result').textContent='Stockfish проверяет…';
+  $('verify-result').textContent='Выполняется проверка…';
   const evidence=await checkMoves(g.moves,g.white===r.suspect?'w':'b',r.sampleCount);
   const matches=evidence.filter(x=>x.played===x.best).length;
   $('verify-result').textContent='Повторный анализ · '+matches+'/'+evidence.length+' совпадений';
