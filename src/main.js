@@ -175,7 +175,7 @@ function engineAllowed() {
 }
 const tools=boardTools({board:$('board'),overlay:$('board-overlay'),getContext:()=>{
   const ply=currentPly(),m=allMoves()[ply-1];
-  return {key:markKey()+':'+position().fen(),flipped,hint:hintOn&&engineAllowed()?hintMove:'',mark:marks.get(markKey()+':'+ply),last:m?.to};
+  return {key:markKey()+':'+position().fen(),flipped,hint:hintOn&&engineAllowed()?hintMove:'',mark:marks.get(markKey()+':'+ply)||reviewLabels()?.[ply-1]?.id,last:m?.to};
 }});
 const icon = name => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
