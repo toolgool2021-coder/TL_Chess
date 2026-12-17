@@ -38,6 +38,16 @@ class TLChessPlugin(BasePlugin):
                 priority=5,
             )
         )
+        self.add_menu_item(
+            MenuItemData(
+                menu_type=MenuItemType.DRAWER_MENU,
+                text="Согласие TL Chess",
+                subtext="Документы и отзыв согласия",
+                icon="msg_settings",
+                on_click=self.manage_consent,
+                priority=6,
+            )
+        )
         self.logger.info("TL Chess embedded client loaded")
 
     def open_chess(self, context):
@@ -62,7 +72,7 @@ class TLChessPlugin(BasePlugin):
             builder = AlertDialog.Builder(activity)
             builder.setTitle("Перед запуском TL Chess")
             builder.setMessage(
-                "Продолжая, ты подтверждаешь, что прочитал и принимаешь Условия использования и Политику конфиденциальности. Документы откроются отдельно; согласие можно отозвать в настройках плагина."
+                "Продолжая, ты подтверждаешь, что прочитал и принимаешь Условия использования и Политику конфиденциальности. Документы откроются отдельно; согласие можно отозвать через пункт «Согласие TL Chess» в меню плагина."
             )
             builder.setCancelable(False)
             builder.setPositiveButton("Принимаю", lambda *_: self._accept_terms(activity))
@@ -120,6 +130,47 @@ class TLChessPlugin(BasePlugin):
             self.dialog = dialog
         except Exception:
             self.logger.exception("Could not show embedded TL Chess")
+    def manage_consent(self, context):
+        fragment = context.get("fragment") if isinstance(context, dict) else None
+        if fragment is None:
+            fragment = get_last_fragment()
+        activity = fragment.getParentActivity() if fragment is not None else None
+        if activity is None:
+            self.logger.warning("No active Activity to manage TL Chess consent")
+            return
+        def show():
+            try:
+                accepted = self.get_setting("terms_accepted_version", "") == TERMS_VERSION
+                message = ("Согласие версии " + TERMS_VERSION + " сохранено на этом устройстве."
+                           if accepted else "Согласие ещё не дано. При запуске откроются документы.")
+                builder = AlertDialog.Builder(activity)
+                builder.setTitle("Согласие TL Chess")
+                builder.setMessage(message)
+                builder.setNeutralButton("Документы", lambda *_: self._open_legal(activity))
+                if accepted:
+                    builder.setPositiveButton("Отозвать", lambda *_: self._revoke_terms())
+                else:
+                    builder.setPositiveButton("Понятно", lambda *_: None)
+                builder.setNegativeButton("Закрыть", lambda *_: None)
+                builder.show()
+            except Exception:
+                self.logger.exception("Could not open TL Chess consent settings")
+        run_on_ui_thread(show)
+
+    def _revoke_terms(self):
+        try:
+            self.set_setting("terms_accepted_version", "")
+            if self.dialog is not None and self.dialog.isShowing():
+                self.dialog.dismiss()
+            if self.web_view is not None:
+                self.web_view.stopLoading()
+                self.web_view.destroy()
+            self.dialog = None
+            self.web_view = None
+            self.logger.info("TL Chess consent revoked on this device")
+        except Exception:
+            self.logger.exception("Could not revoke TL Chess consent")
+
     def on_plugin_unload(self):
         try:
             if self.dialog is not None and self.dialog.isShowing():
