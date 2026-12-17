@@ -120,3 +120,43 @@ export function analyzeVariations(fen,depth=10,count=4,signal) {
     worker.postMessage('uci');
   });
 }
+
+export function playBotMove(fen,rating=1200,signal) {
+  return new Promise((resolve,reject)=>{
+    if(signal?.aborted){reject(new Error('Ход бота отменён.'));return;}
+    const elo=Math.max(100,Math.min(3000,Number(rating)||1200));
+    const skill=Math.max(0,Math.min(20,Math.round((elo-100)/145)));
+    const worker=new Worker(new URL('./engine/stockfish-19-lite-single.js',document.baseURI));
+    let stage=0,done=false;
+    const finish=(error,value)=>{
+      if(done)return;done=true;clearTimeout(timer);worker.terminate();
+      signal?.removeEventListener('abort',abort);error?reject(error):resolve(value);
+    };
+    const abort=()=>finish(new Error('Ход бота отменён.'));
+    const timer=setTimeout(()=>finish(new Error('Бот не ответил вовремя.')),12000);
+    signal?.addEventListener('abort',abort,{once:true});
+    worker.onerror=()=>finish(new Error('Не удалось загрузить движок бота.'));
+    worker.onmessage=event=>{
+      for(const line of String(event.data).split('\\n')){
+        if(stage===0&&line==='uciok'){
+          stage=1;
+          worker.postMessage('setoption name Skill Level value '+skill);
+          worker.postMessage('setoption name Threads value 1');
+          worker.postMessage('setoption name Hash value 16');
+          if(elo>=1320){
+            worker.postMessage('setoption name UCI_LimitStrength value true');
+            worker.postMessage('setoption name UCI_Elo value '+Math.min(2850,elo));
+          } else worker.postMessage('setoption name UCI_LimitStrength value false');
+          worker.postMessage('isready');
+        } else if(stage===1&&line==='readyok'){
+          stage=2;worker.postMessage('position fen '+fen);
+          worker.postMessage('go movetime '+Math.round(220+elo/4));
+        } else if(stage===2&&line.startsWith('bestmove ')){
+          const move=line.split(/\s+/)[1];
+          finish(null,move&&move!=='(none)'?move:'');
+        }
+      }
+    };
+    worker.postMessage('uci');
+  });
+}

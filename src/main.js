@@ -1,7 +1,7 @@
 import './style.css';
 import { Chess } from 'chess.js';
 import { createChessClient, ADMIN_UID } from './chess-client.js';
-import { analyze, analyzePositions, analyzeVariations, checkMoves } from './engine.js';
+import { analyze, analyzePositions, analyzeVariations, checkMoves, playBotMove } from './engine.js';
 import { MODES } from './rating.js';
 import { boardTools } from './board-tools.js';
 import { CLASSIFICATIONS } from './annotations.js';
@@ -20,6 +20,7 @@ const $ = id => document.getElementById(id);
 const client = createChessClient();
 let local = new Chess(), user = null, game = null, gameId = null, unsubscribe, pendingMove=null, premoves=[], premovePreview=-1, premoveSending=false;
 let selected = null, flipped = false, busy = false;
+let localBot=null, botGeneration=0, botAbort=null, botSpeech='';
 let metricsEnabled = localStorage.getItem('tl-server-metrics') === 'yes';
 let lastPosition = '',lastRenderPly=-1,lastRenderGame='',lastResultFx='';
 const skins=availableSkins();
@@ -569,7 +570,7 @@ function render() {
   const chess = position(), board = $('board');
   const files = flipped ? 'hgfedcba' : 'abcdefgh';
   const ranks = flipped ? '12345678' : '87654321';
-  const myTurn = historyPly!==null || (game && !!game.result) ? false : !game ? !chess.isGameOver() : (game.status === 'active' && game.id !== reviewing?.id && game[chess.turn() === 'w' ? 'white' : 'black'] === user?.uid);
+  const myTurn = historyPly!==null || (game && !!game.result) ? false : !game ? !chess.isGameOver() && (!localBot || chess.turn()!==localBot.color) : (game.status === 'active' && game.id !== reviewing?.id && game[chess.turn() === 'w' ? 'white' : 'black'] === user?.uid);
   const king=checkedKing(chess), result=historyPly===null ? (game ?
     (pendingMove?.id===game.id ? resultForPosition(chess)||game.result : game.result) : resultForPosition(chess)) : null;
   const legal = selected && myTurn ? chess.moves({ square:selected, verbose:true }) : [];
@@ -705,6 +706,9 @@ function render() {
   if(!engineAllowed() && hintOn) stopHint();
   $('reset').hidden = !!game;
   $('local-mode').hidden = !game;
+  $('bot-open').hidden = !!game;
+  $('bot-speech').hidden = !localBot;
+  $('bot-speech').textContent = localBot ? (botSpeech || 'Бот готов к партии.') : '';
   $('resume').hidden = !!game || !localStorage.getItem('tl-chess-last-game');
   updateClocks();
   renderMoves();
@@ -734,7 +738,14 @@ function renderPlayerIdentity() {
     $(slot+'-name').title=uid?'Открыть профиль игрока':'';
     $(slot+'-name').onclick=uid?()=>openPlayerProfile(uid):null;
     $(slot+'-name').onkeydown=uid?e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPlayerProfile(uid);}}:null;
-    $(slot+'-role').textContent=game ? (p?.username ? '@'+p.username+' · ' : '')+(self?'Ты':reviewing?.id===game.id?'Наблюдение':'Соперник') : 'Локальная игра';
+    if(!game&&localBot){
+      const isBot=color===localBot.color;
+      $(slot+'-name').textContent=isBot?'Бот · '+localBot.rating:'Ты';
+      $(slot+'-role').textContent=isBot?'Тренировка · условная сила':'Локальная партия';
+    } else if(!game) {
+      $(slot+'-name').textContent=color==='w'?'Белые':'Чёрные';
+      $(slot+'-role').textContent='Локальная игра';
+    } else $(slot+'-role').textContent=(p?.username ? '@'+p.username+' · ' : '')+(self?'Ты':reviewing?.id===game.id?'Наблюдение':'Соперник');
     $(slot+'-time').hidden=!game;
     setAvatar($(slot+'-avatar'),p?.avatarUrl);
   }
@@ -898,7 +909,7 @@ async function selectSquare(sq, piece, target, myTurn) {
         if(pendingMove===pending) {pendingMove=null;render();}
         throw e;
       } finally { busy = false; }
-    } else { local.move(move); render(); refreshHint(); }
+    } else { local.move(move); render(); refreshHint(); if(localBot && local.turn()===localBot.color) runBotTurn(); }
     
   } else {
     selected = piece?.color === chess.turn() ? sq : null;
@@ -1021,16 +1032,49 @@ setInterval(() => {
     if (Date.now() - game.lastMoveAt >= game.remaining[side]) client.request('timeout', { id:gameId }).catch(() => {});
   }
 }, 5000);
+function botLine(rating){
+  const lines=rating<500?['Я пока только разминаюсь!','Ой, этот ход я увидел поздно.','Давай сыграем спокойно.']:rating<1200?['Неплохо пошло!','Я нашёл ответный ход.','Хорошая тренировка.']:rating<2000?['Интересная позиция.','Проверим этот вариант.','Кажется, тут есть план.']:['Точный расчёт важен.','Посмотрим, что будет дальше.','Позиция становится острее.'];
+  return lines[Math.floor(Math.random()*lines.length)];
+}
+async function runBotTurn(){
+  if(!localBot||game||local.turn()!==localBot.color||local.isGameOver()||busy||historyPly!==null)return;
+  const generation=botGeneration, controller=new AbortController();botAbort=controller;busy=true;
+  botSpeech='Думаю над ходом…';notice('');render();
+  try {
+    const fen=local.fen(),uci=await playBotMove(fen,localBot.rating,controller.signal);
+    if(generation!==botGeneration||controller.signal.aborted||!localBot||local.fen()!==fen)return;
+    if(!uci||uci.length<4)throw new Error('Бот не нашёл допустимый ход.');
+    const move=local.move({from:uci.slice(0,2),to:uci.slice(2,4),...(uci.length>4?{promotion:uci[4]}:{})});
+    if(!move)throw new Error('Ход бота не прошёл проверку правил.');
+    botSpeech=botLine(localBot.rating);
+  } catch(error){if(!controller.signal.aborted&&generation===botGeneration)notice(error.message||'Не удалось получить ход бота.');}
+  finally {if(generation===botGeneration){busy=false;botAbort=null;render();refreshHint();}}
+}
+function startBotGame(){
+  const color=$('bot-side').value==='b'?'b':'w',rating=Math.max(100,Math.min(3000,Number($('bot-rating').value)||1200));
+  botGeneration++;botAbort?.abort();botAbort=null;busy=false;game=null;gameId=null;reviewing=null;historyReviewing=false;historyPly=null;pendingMove=null;premoves=[];premovePreview=-1;
+  localBot={color:color==='w'?'b':'w',rating};local=new Chess();flipped=color==='b';selected=null;botSpeech='Удачи! Выбирай первый ход.';stopHint();
+  for(const key of marks.keys())if(key.startsWith('local:'))marks.delete(key);
+  $('bot-dialog').close();notice('Тренировка с ботом · условная сила '+rating+'.');render();
+  if(localBot.color==='w')runBotTurn();
+}
+$('bot-open').onclick=()=>{if(game)return;$('bot-dialog').showModal();};
+$('bot-close').onclick=()=>$('bot-dialog').close();
+$('bot-rating').replaceChildren(...Array.from({length:59},(_,i)=>{const value=100+i*50,option=document.createElement('option');option.value=String(value);option.textContent=value+' · условная сила';return option;}));
+$('bot-rating').value=localStorage.getItem('tl-chess-bot-rating')||'1200';
+$('bot-rating').onchange=()=>localStorage.setItem('tl-chess-bot-rating',$('bot-rating').value);
+$('bot-start').onclick=startBotGame;
 $('local-mode').onclick = () => {
   if (unsubscribe) unsubscribe();
   reviewing=null;historyReviewing=false;$('analysis-return').hidden=true; historyPly=null; pendingMove=null;premoves=[];premovePreview=-1;matchIntroGame='';$('match-intro').hidden=true;stopHint();
+  botGeneration++;botAbort?.abort();botAbort=null;busy=false;localBot=null;botSpeech='';
   unsubscribe = null; game = null; gameId = null; flipped = false; selected = null;
   $('invite').hidden=true; notice(); render();
 };
 $('profile-play').onclick=()=>setView('play');
 $('profile-local').onclick=()=>{
   if(game?.status==='active'&&!confirm('Выйти из активной онлайн-партии и перейти к локальной игре?')) return;
-  $('local-mode').click();local=new Chess();setView('play');render();
+  $('local-mode').click();localBot=null;local=new Chess();setView('play');render();
 };
 $('analysis-return').onclick=()=>{historyReviewing=false;$('analysis-return').hidden=true;setView('profile');};
 $('resume').onclick = () => onlineAction(async () => {
@@ -1040,7 +1084,9 @@ $('resume').onclick = () => onlineAction(async () => {
 $('flip').onclick = () => { flipped = !flipped; selected = null; render(); };
 $('reset').onclick = () => {
   if (local.history().length && !confirm('Начать тренировку заново?')) return;
+  botGeneration++;botAbort?.abort();botAbort=null;busy=false;
   local = new Chess(); selected = null; historyPly=null; for(const k of marks.keys()) if(k.startsWith('local:')) marks.delete(k); stopHint(); notice(); render();
+  if(localBot?.color==='w')runBotTurn();
 };
 async function ensureUser() {
   user = await client.signIn();
