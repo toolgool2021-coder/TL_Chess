@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "Toolgool Plugins",
+  "description": "Плагины Toolgool для ExteraGram.",
+  "author": "Toolgool",
+  "homepage": "https://github.com/toolgool2021-coder/TL_Chess",
+  "plugins": [
+    {
+      "id": "tl_chess",
+      "name": "TL Chess",
+      "description": "Открывает полнофункциональный TL Chess внутри ExteraGram.",
+      "author": "Toolgool",
+      "version": "1.1.0",
+      "icon": "exteraPlugins/1",
+      "app_version": ">=12.5.1",
+      "sdk_version": ">=1.4.4.3",
+      "category": [
+        "tools",
+        "fun"
+      ],
+      "file": "TL_Chess.plugin",
+      "sha256": "df50b60b8ef55cad9b3f57e10be3b924b47b737033de7719968136cce22e00d4",
+      "size": 3554
+    }
+  ]
+}
