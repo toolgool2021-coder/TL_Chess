@@ -723,11 +723,11 @@ button:disabled{cursor:not-allowed;filter:saturate(.55);opacity:.58}
 .engine-candidate-play{width:100%;margin-top:4px}
 @media(max-width:520px){.engine-candidate{grid-template-columns:25px 38px minmax(0,1fr) auto;gap:6px;padding:8px}.engine-candidate-grade{font-size:11px}}
 /* Personal nickname motion */
-.admin-name-shimmer{display:inline-block;color:transparent!important;background:linear-gradient(105deg,#d9ccff 0%,#fff 25%,#b69cff 45%,#e8dcff 60%,#d9ccff 100%);background-size:220% 100%;background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0 0 6px #a98cff55)}
-.admin-name-pulse{display:inline-block;color:#e5d9ff!important;text-shadow:0 0 5px #a98cff77}
-.admin-name-float{display:inline-block;color:#e5d9ff!important;text-shadow:0 2px 10px #a98cff55}
-.admin-name-underline{display:inline-block;position:relative;color:#e5d9ff!important}
-.admin-name-underline::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:2px;border-radius:3px;background:linear-gradient(90deg,transparent,#b69cff,#fff,#b69cff,transparent);transform-origin:left;animation:name-line 2.4s ease-in-out infinite}
+.admin-name-shimmer{display:inline-block;color:transparent!important;background:linear-gradient(105deg,var(--name-a) 0%,var(--name-b) 25%,var(--name-c) 45%,var(--name-b) 60%,var(--name-a) 100%);background-size:220% 100%;background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0 0 6px var(--name-glow))}
+.admin-name-pulse{display:inline-block;color:var(--name-a)!important;text-shadow:0 0 5px var(--name-glow)}
+.admin-name-float{display:inline-block;color:var(--name-a)!important;text-shadow:0 2px 10px var(--name-glow)}
+.admin-name-underline{display:inline-block;position:relative;color:var(--name-a)!important}
+.admin-name-underline::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:2px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--name-c),var(--name-b),var(--name-c),transparent);transform-origin:left;animation:name-line 2.4s ease-in-out infinite}
 .name-animation-preview{display:inline-block;margin-top:12px;font-size:20px}
 @media(prefers-reduced-motion:no-preference){
  .admin-name-shimmer,.name-animation-preview.admin-name-shimmer{animation:name-shimmer 3.2s ease-in-out infinite}
