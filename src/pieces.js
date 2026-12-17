@@ -16,7 +16,10 @@ export const BUILTIN_SKINS=[
   {id:'hologram',name:'Голограмма'},
   {id:'obsidian',name:'Обсидиан'},
   {id:'gold',name:'Золото'},
-  {id:'ruby',name:'Рубин'}
+  {id:'ruby',name:'Рубин'},
+  {id:'frost',name:'Лёд'},
+  {id:'crimson',name:'Алый кристалл'},
+  {id:'mint',name:'Мятный неон'}
 ];
 export function skinName(id) {
   return BUILTIN_SKINS.find(s=>s.id===id)?.name || (id==='blue'?'Синий':id.replace(/[_-]/g,' '));
