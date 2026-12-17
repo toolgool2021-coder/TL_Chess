@@ -8,13 +8,14 @@ from android_utils import run_on_ui_thread
 
 __id__ = "tl_chess"
 __name__ = "TL Chess"
-__description__ = "Полноценный игровой экран TL Chess внутри ExteraGram."
-__author__ = "Toolgool"
+__description__ = "♟ Весь TL Chess внутри ExteraGram: онлайн-партии, рейтинг, премувы и анализ Stockfish. / Full TL Chess inside ExteraGram: online games, ratings, premoves, and Stockfish analysis."
+__author__ = "@Toolgool"
 __version__ = "1.1.0"
-__icon__ = "exteraPlugins/1"
-__app_version__ = ">=12.5.1"
+__icon__ = "TLplugins/1"
+__app_version__ = ">=13.1.1"
 __sdk_version__ = ">=1.4.4.3"
-__category__ = ["tools", "fun"]
+__category__ = ["fun", "tools"]
+__changelog__ = "1.1.0: Полный экран сайта TL Chess во встроенном WebView ExteraGram. / 1.1.0: Full-screen TL Chess website in ExteraGram WebView."
 
 CHESS_URL = "https://chess.toolgool.site/"
 
@@ -28,7 +29,7 @@ class TLChessPlugin(BasePlugin):
                 menu_type=MenuItemType.DRAWER_MENU,
                 text="TL Chess",
                 subtext="Играть в шахматы",
-                icon="msg_game",
+                icon="msg_info",
                 on_click=self.open_chess,
                 priority=5,
             )
