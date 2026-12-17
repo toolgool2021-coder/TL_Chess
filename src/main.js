@@ -145,6 +145,26 @@ function classifyEngineMove(before,after,move,forced,afterPosition) {
   else if(loss<=200) id='mistake';
   return {id,loss,bestMove:before?.bestMove||''};
 }
+const liveAnalysisJobs=new Set();
+async function classifyLatestLiveMove(g) {
+  if(user?.uid!==ADMIN_UID||g.status!=='active'||(g.white!==user.uid&&g.black!==user.uid)||!g.moves?.length)return;
+  const ply=g.moves.length,key=g.id+':'+ply;
+  if(liveAnalysisJobs.has(key)||reviewLabels(g.id)?.[ply-1])return;
+  liveAnalysisJobs.add(key);
+  try {
+    const before=new Chess();
+    for(const raw of g.moves.slice(0,-1))before.move({from:raw.from,to:raw.to,...(raw.promotion?{promotion:raw.promotion}:{})});
+    const beforeFen=before.fen(),raw=g.moves[ply-1],move=before.move({from:raw.from,to:raw.to,...(raw.promotion?{promotion:raw.promotion}:{})});
+    if(!move)return;
+    const evaluations=await analyzePositions([beforeFen,before.fen()],9);
+    if(game?.id!==g.id||game.status!=='active'||game.moves.length<ply)return;
+    const labels=reviewLabels(g.id)||[];
+    labels[ply-1]=classifyEngineMove(evaluations[0],evaluations[1],move,before.moves().length===1,before);
+    reviewAnalyses.set(g.id,labels);
+    try{localStorage.setItem('tl-chess-engine-review:'+g.id,JSON.stringify(labels));}catch{}
+    renderMoves();
+  } catch(error) { if(game?.id===g.id&&user?.uid===ADMIN_UID) $('review-engine-status').textContent=error.message||'Stockfish не смог оценить ход.'; }
+}
 function engineAllowed() {
   if(user?.uid!==ADMIN_UID) return false;
   if(!game) return true;
@@ -988,6 +1008,7 @@ function watch(id, initialGame = null) {
     }
     if(g.status==='active' && reviewing?.id!==g.id) {
       inspectOpponent(g);
+      classifyLatestLiveMove(g);
       if(g.result) run(()=>maybeClaim(g));
     }
     if(hintOn && engineAllowed()) refreshHint();
