@@ -35,7 +35,7 @@ const prefs={sound:localStorage.getItem('tl-chess-sound')!=='off',
   coords:localStorage.getItem('tl-chess-coords')!=='off',legal:localStorage.getItem('tl-chess-legal')!=='off'};
 let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null, authMode='login',stopLobby;
 const playerProfiles=new Map();
-let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, settling=false, matchIntroGame='',historyRequestId=0,historyReviewing=false;
+let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, captureDemoTimer, captureImpactTimer, settling=false, matchIntroGame='',historyRequestId=0,historyReviewing=false;
 const marks=new Map();
 let hintOn = false, hintAbort, hintMove = '', checked = new Set(), checking = new Set(), inspectedOpponentTurns=new Map();
 const sideName = c => c === 'w' ? 'Белые' : 'Чёрные';
@@ -201,6 +201,18 @@ function updateAppearancePreview() {
     chosen.classList.add('effect-demo-art');
     demoPiece.replaceChildren(chosen);
   }
+  const captureAttacker=$('capture-demo-attacker');
+  if(captureAttacker) {
+    const chosen=pieceImage({type:'n',color:'w'},mySkin,'w');
+    chosen.classList.add('capture-demo-art');
+    captureAttacker.replaceChildren(chosen);
+  }
+  const captureVictim=$('capture-demo-victim');
+  if(captureVictim) {
+    const chosen=pieceImage({type:'p',color:'b'},'classic','w');
+    chosen.classList.add('capture-demo-art');
+    captureVictim.replaceChildren(chosen);
+  }
   $('preview-label').textContent=boardTheme(myBoard).name+' · '+skinName(mySkin);
   for(const button of $('board-themes').children) button.setAttribute('aria-pressed',String(button.dataset.id===myBoard));
   for(const button of $('piece-skins').children) button.setAttribute('aria-pressed',String(button.dataset.id===mySkin));
@@ -267,29 +279,60 @@ function demoTrail() {
   const r=stage.getBoundingClientRect(),start='b1',finish='c3';
   const legal=new Chess().moves({square:start,verbose:true}).some(m=>m.to===finish);
   if(!legal) return;
-  const squarePoint=sq=>({x:(('abcdefgh'.indexOf(sq[0])+.5)/8)*r.width,y:((8-Number(sq[1])+.5)/8)*r.height});
+  const squarePoint=sq=>({x:(('abcdefgh'.indexOf(sq[0])+.5)/8)*100,y:((8-Number(sq[1])+.5)/8)*100});
   const from=squarePoint(start),to=squarePoint(finish);
   piece.getAnimations().forEach(a=>a.cancel());
-  piece.style.left='12.5%';piece.style.top='87.5%';
+  stage.querySelectorAll('.demo-land-ring').forEach(el=>el.remove());
+  piece.style.left=from.x+'%';piece.style.top=from.y+'%';piece.style.transform='translate(-50%,-50%)';
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  stage.querySelector('.demo-land-ring')?.remove();
-  playTrail(stage,from,to,trail,1300);
+  const pxFrom={x:from.x/100*r.width,y:from.y/100*r.height},pxTo={x:to.x/100*r.width,y:to.y/100*r.height};
+  playTrail(stage,pxFrom,pxTo,trail,600);
+  const midX=(from.x+to.x)/2,midY=(from.y+to.y)/2-7;
   const animation=piece.animate([
-    {left:'12.5%',top:'87.5%',transform:'translateY(0) scale(1)',offset:0},
-    {left:'25%',top:'62.5%',transform:'translateY(-22px) scale(1.08)',offset:.72},
-    {left:'25%',top:'62.5%',transform:'translateY(0) scale(1)',offset:1}
-  ],{duration:1300,easing:'cubic-bezier(.18,.72,.24,1)',fill:'forwards'});
+    {left:from.x+'%',top:from.y+'%',transform:'translate(-50%,-50%) scale(1)',offset:0},
+    {left:midX+'%',top:midY+'%',transform:'translate(-50%,-50%) scale(1.08)',offset:.52},
+    {left:to.x+'%',top:to.y+'%',transform:'translate(-50%,-50%) scale(1)',offset:1}
+  ],{duration:600,easing:'cubic-bezier(.18,.72,.24,1)',fill:'forwards'});
   animation.onfinish=()=>{
     const ring=document.createElement('span');ring.className='demo-land-ring';
-    ring.style.left='31.25%';ring.style.top='68.75%';stage.append(ring);
+    ring.style.left=to.x+'%';ring.style.top=to.y+'%';stage.append(ring);
   };
 }
 function demoCapture(id=captureStyle) {
   const stage=$('capture-demo');
-  const square=stage?.querySelector('.capture-demo-target');
-  if(!stage||!square) return;
-  stage.querySelectorAll('.capture-burst').forEach(el=>el.remove());
-  playCapture(stage,square.getBoundingClientRect(),id);
+  const target=stage?.querySelector('.capture-demo-target');
+  const attacker=stage?.querySelector('#capture-demo-attacker');
+  const victim=stage?.querySelector('#capture-demo-victim');
+  if(!stage||!target||!attacker||!victim) return;
+  clearTimeout(captureDemoTimer);clearTimeout(captureImpactTimer);
+  stage.querySelectorAll('.capture-burst,.capture-demo-land').forEach(el=>el.remove());
+  attacker.getAnimations().forEach(a=>a.cancel());victim.getAnimations().forEach(a=>a.cancel());
+  const from={x:18.75,y:87.5},to={x:31.25,y:37.5};
+  attacker.style.left=from.x+'%';attacker.style.top=from.y+'%';attacker.style.visibility='visible';
+  victim.style.left=to.x+'%';victim.style.top=to.y+'%';victim.style.visibility='visible';victim.style.opacity='1';
+  target.style.left=to.x+'%';target.style.top=to.y+'%';
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const move=attacker.animate([
+    {left:from.x+'%',top:from.y+'%',transform:'translate(-50%,-50%) scale(1)',offset:0},
+    {left:'25%',top:'56%',transform:'translate(-50%,-50%) scale(1.08)',offset:.52},
+    {left:to.x+'%',top:to.y+'%',transform:'translate(-50%,-50%) scale(1)',offset:1}
+  ],{duration:540,easing:'cubic-bezier(.18,.72,.24,1)',fill:'forwards'});
+  victim.animate([
+    {opacity:1,transform:'translate(-50%,-50%) scale(1)'},
+    {opacity:.9,transform:'translate(-50%,-50%) scale(1.12)',offset:.25},
+    {opacity:0,transform:'translate(-50%,-50%) scale(.12) rotate(24deg)'}
+  ],{duration:230,delay:285,easing:'ease-in',fill:'forwards'});
+  captureImpactTimer=setTimeout(()=>{
+    playCapture(stage,target.getBoundingClientRect(),id);
+    const ring=document.createElement('span');ring.className='capture-demo-land';stage.append(ring);
+  },285);
+  move.onfinish=()=>{attacker.style.left=to.x+'%';attacker.style.top=to.y+'%';victim.style.visibility='hidden';};
+  captureDemoTimer=setTimeout(()=>{
+    attacker.getAnimations().forEach(a=>a.cancel());victim.getAnimations().forEach(a=>a.cancel());
+    attacker.style.left=from.x+'%';attacker.style.top=from.y+'%';
+    victim.style.visibility='visible';victim.style.opacity='1';victim.style.transform='';
+    stage.querySelectorAll('.capture-burst,.capture-demo-land').forEach(el=>el.remove());
+  },1900);
 }
 function previewBoardCue(mate=false) {
   const stage=$('result-effect-demo'),event=$('result-demo-event');
