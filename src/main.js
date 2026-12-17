@@ -1,7 +1,7 @@
 import './style.css';
 import { Chess } from 'chess.js';
 import { createChessClient, ADMIN_UID } from './chess-client.js';
-import { analyze, checkMoves } from './engine.js';
+import { analyze, analyzePositions, checkMoves } from './engine.js';
 import { MODES } from './rating.js';
 import { boardTools } from './board-tools.js';
 import { CLASSIFICATIONS } from './annotations.js';
@@ -37,6 +37,8 @@ let currentView = 'play', panelTab = 'overview', searching = false, searchTimer,
 const playerProfiles=new Map();
 let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, captureDemoTimer, captureImpactTimer, settling=false, matchIntroGame='',historyRequestId=0,historyReviewing=false;
 const marks=new Map();
+const reviewAnalyses=new Map();
+let reviewAbort=null;
 let hintOn = false, hintAbort, hintMove = '', checked = new Set(), checking = new Set(), inspectedOpponentTurns=new Map();
 const sideName = c => c === 'w' ? 'Белые' : 'Чёрные';
 const online = () => !!game;
@@ -118,6 +120,23 @@ function position() {
 }
 const markKey=()=>game?.id||'local';
 function currentPly() {return historyPly===null?allMoves().length:historyPly;}
+function reviewKey() {return game?.id||'local:'+local.history().join(' ');}
+function canAnalyzeReview() {return user?.uid===ADMIN_UID&&allMoves().length>0&&(!game||game.status==='finished'||(historyReviewing&&game.status==='review'));}
+function engineScore(result) {if(!result)return 0;if(result.mate!==null)return result.mate>0?100000-Math.min(99,Math.abs(result.mate))*1000:-100000+Math.min(99,Math.abs(result.mate))*1000;return result.scoreCp||0;}
+function classifyEngineMove(before,after,move,forced) {
+  const loss=Math.max(0,Math.round((engineScore(before)+engineScore(after))/10));
+  const exact=before?.bestMove===move.from+move.to+(move.promotion||'');
+  let id='blunder';
+  if(forced) id='forced';
+  else if(exact&&loss<=10&&move.captured&&({p:1,n:3,b:3,r:5,q:9,k:0})[move.piece]>=({p:1,n:3,b:3,r:5,q:9,k:0})[move.captured]+2) id='brilliant';
+  else if(exact) id='best';
+  else if(loss<=10) id='great';
+  else if(loss<=25) id='excellent';
+  else if(loss<=50) id='good';
+  else if(loss<=100) id='inaccuracy';
+  else if(loss<=200) id='mistake';
+  return {id,loss,bestMove:before?.bestMove||''};
+}
 function engineAllowed() {
   if(user?.uid!==ADMIN_UID) return false;
   if(!game) return true;
@@ -579,6 +598,9 @@ function render() {
   if(game?.status==='ready') $('actions-section').open=true;
   $('ready-btn').disabled = !!game && (game.white===user?.uid ? game.readyWhite : game.readyBlack);
   $('engine-box').hidden = !engineAllowed();
+  $('review-engine-box').hidden=!canAnalyzeReview();
+  $('review-engine-start').disabled=!!reviewAbort||!canAnalyzeReview();
+  $('review-engine-start').textContent=reviewAbort?'Остановить анализ':'✦ Анализировать партию';
   $('engine-toggle').title='Личный анализ Stockfish. Рекомендации видны только администратору.';
   const canStartNext=!game||['finished','cancelled'].includes(game.status);
   $('online-open').hidden=!canStartNext&&!searching&&game.status!=='waiting';
@@ -796,10 +818,11 @@ function renderMoves() {
     const number=document.createElement('span');number.textContent=(i/2+1)+'.';row.append(number);
     for(let j=i;j<Math.min(i+2,moves.length);j++) {
       const b=document.createElement('button');b.className='move-choice'+(ply===j+1?' current':'');
-      const mark=CLASSIFICATIONS.find(c=>c.id===marks.get(markKey()+':'+(j+1)));
+      const automatic=reviewAnalyses.get(reviewKey())?.[j];
+      const mark=CLASSIFICATIONS.find(c=>c.id===marks.get(markKey()+':'+(j+1)))||CLASSIFICATIONS.find(c=>c.id===automatic?.id);
       b.append(document.createTextNode(moves[j]));
       if(mark) {
-        const badge=document.createElement('span');badge.className='move-classification';badge.title=mark.label;
+        const badge=document.createElement('span');badge.className='move-classification'+(automatic&&mark.id===automatic.id?' engine-classification':'');badge.title=automatic&&mark.id===automatic.id?mark.label+' · потеря оценки '+automatic.loss+' п.'+(automatic.bestMove?' · лучший ход '+automatic.bestMove:''):mark.label;
         if(mark.image) {const image=document.createElement('img');image.src=mark.image;image.alt=mark.label;badge.append(image);}
         else badge.textContent=mark.symbol;
         b.append(badge);
@@ -809,6 +832,32 @@ function renderMoves() {
     list.append(row);
   }
 }
+$('review-engine-start').onclick=async()=>{
+  if(reviewAbort){reviewAbort.abort();return;}
+  if(!canAnalyzeReview())return;
+  const moves=allMoves(),chess=new Chess(),fens=[chess.fen()],played=[];
+  try {
+    for(const move of moves){const result=chess.move({from:move.from,to:move.to,...(move.promotion?{promotion:move.promotion}:{})});if(!result)throw Error('Не удалось восстановить ходы партии.');played.push(result);fens.push(chess.fen());}
+  } catch(e){$('review-engine-status').textContent=e.message;return;}
+  const controller=new AbortController();reviewAbort=controller;
+  $('review-engine-status').textContent='Stockfish анализирует позиции: 0 / '+fens.length;
+  renderMoves();
+  try {
+    const evaluations=await analyzePositions(fens,8,(done,total)=>{$('review-engine-status').textContent='Stockfish анализирует позиции: '+done+' / '+total;},controller.signal);
+    const labels=played.map((move,index)=>{
+      const pos=new Chess(fens[index]);
+      const result=classifyEngineMove(evaluations[index],evaluations[index+1],move,pos.moves().length===1);
+      if(chess.isCheckmate()&&index===played.length-1)result.id='checkmate';
+      else if(chess.isDraw()&&index===played.length-1)result.id='draw';
+      return result;
+    });
+    reviewAnalyses.set(reviewKey(),labels);
+    $('review-engine-status').textContent='Готово: оценено ходов '+labels.length+'. Значки добавлены в историю.';
+    renderMoves();
+  } catch(e) {
+    $('review-engine-status').textContent=e.message||'Не удалось завершить анализ.';
+  } finally {reviewAbort=null;renderMoves();$('review-engine-start').disabled=!canAnalyzeReview();$('review-engine-start').textContent='✦ Анализировать партию';}
+};
 function goPly(n) {
   const max=allMoves().length;
   n=Math.max(0,Math.min(max,n));historyPly=n===max?null:n;
