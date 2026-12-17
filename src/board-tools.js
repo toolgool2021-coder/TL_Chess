@@ -38,7 +38,7 @@ export function boardTools({board,overlay,getContext,onChange}) {
     else placed().set(square,markId);
     render();
   }
-  function arrow(a,flipped,engine=false,grade='best') {
+  function arrow(a,flipped,engine=false,grade='best',showBadge=true) {
     const mark=engine?CLASSIFICATIONS.find(x=>x.id===grade)||CLASSIFICATIONS.find(x=>x.id==='best'):null;
     const c=engine?(mark?.color||'#78b84a'):ARROW_COLORS[a.color];
     if(a.from===a.to) {
@@ -58,7 +58,7 @@ export function boardTools({board,overlay,getContext,onChange}) {
     ];
     const d='M '+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L ')+' Z';
     overlay.append(node('path',{d,fill:c,stroke:'#11111c','stroke-width':2,'stroke-linejoin':'round',opacity:engine ? 0.94 : 0.84}));
-    if(engine) engineBadge(mark);
+    if(engine&&showBadge) engineBadge(mark);
   }
   function engineBadge(mark) {
     if(!mark)return;
@@ -73,16 +73,18 @@ export function boardTools({board,overlay,getContext,onChange}) {
     const label=node('text',{x:325,y:48,fill:'#f4f0ff','font-size':20,'font-weight':750,stroke:'none'});
     label.textContent=mark.label+' ход';g.append(label);overlay.append(g);
   }
-  function badge(id,square,flipped) {
+  function badge(id,square,flipped,titleText='',rank=0) {
     const mark=CLASSIFICATIONS.find(x=>x.id===id);
     if(!mark || !square) return;
     const {x,y}=badgePoint(square,flipped),g=node('g');
+    if(titleText){const title=node('title');title.textContent=titleText;g.append(title);}
     if(mark.image) g.append(node('image',{href:mark.image,x:x-22,y:y-22,width:44,height:44}));
     else {
       g.append(node('circle',{cx:x,cy:y,r:18,fill:mark.color,stroke:'#fff','stroke-width':2}));
       const t=node('text',{x,y:y+6,'text-anchor':'middle',fill:'#fff','font-size':mark.symbol.length>1?17:23,'font-weight':800,stroke:'none'});
       t.textContent=mark.symbol;g.append(t);
     }
+    if(rank){g.append(node('circle',{cx:x+15,cy:y+15,r:10,fill:'#151421',stroke:'#fff','stroke-width':2}));const n=node('text',{x:x+15,y:y+19,'text-anchor':'middle',fill:'#fff','font-size':11,'font-weight':900,stroke:'none'});n.textContent=String(rank);g.append(n);}
     overlay.append(g);
   }
   function render() {
@@ -99,7 +101,10 @@ export function boardTools({board,overlay,getContext,onChange}) {
     }
     for(const a of list()) arrow(a,ctx.flipped);
     if(preview) arrow(preview,ctx.flipped);
-    if(ctx.hint && /^[a-h][1-8][a-h][1-8]/.test(ctx.hint))
+    if(ctx.candidates?.length){
+      ctx.candidates.forEach((c,index)=>arrow(c,ctx.flipped,true,c.mark,false));
+      ctx.candidates.forEach((c,index)=>badge(c.mark,c.to,ctx.flipped,c.title,index+1));
+    } else if(ctx.hint && /^[a-h][1-8][a-h][1-8]/.test(ctx.hint))
       arrow({from:ctx.hint.slice(0,2),to:ctx.hint.slice(2,4)},ctx.flipped,true,ctx.hintMark||'best');
     if(ctx.mark && ctx.last) badge(ctx.mark,ctx.last,ctx.flipped);
     for(const [square,id] of placed()) badge(id,square,ctx.flipped);
