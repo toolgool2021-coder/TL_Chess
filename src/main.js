@@ -130,7 +130,7 @@ function reviewLabels(key=reviewKey()) {
 function canAnalyzeReview() {return user?.uid===ADMIN_UID&&allMoves().length>0&&(!game||game.status==='finished'||(historyReviewing&&game.status==='review'));}
 function engineScore(result) {if(!result)return 0;if(result.mate!==null)return result.mate>0?100000-Math.min(99,Math.abs(result.mate))*1000:-100000+Math.min(99,Math.abs(result.mate))*1000;return result.scoreCp||0;}
 function classifyEngineMove(before,after,move,forced) {
-  const loss=Math.max(0,Math.round((engineScore(before)+engineScore(after))/10));
+  const loss=Math.max(0,Math.round(engineScore(before)+engineScore(after)));
   const exact=before?.bestMove===move.from+move.to+(move.promotion||'');
   let id='blunder';
   if(forced) id='forced';
@@ -828,7 +828,7 @@ function renderMoves() {
       const mark=CLASSIFICATIONS.find(c=>c.id===marks.get(markKey()+':'+(j+1)))||CLASSIFICATIONS.find(c=>c.id===automatic?.id);
       b.append(document.createTextNode(moves[j]));
       if(mark) {
-        const badge=document.createElement('span');badge.className='move-classification'+(automatic&&mark.id===automatic.id?' engine-classification':'');badge.title=automatic&&mark.id===automatic.id?mark.label+' · потеря оценки '+automatic.loss+' п.'+(automatic.bestMove?' · лучший ход '+automatic.bestMove:''):mark.label;
+        const badge=document.createElement('span');badge.className='move-classification'+(automatic&&mark.id===automatic.id?' engine-classification':'');badge.title=automatic&&mark.id===automatic.id?mark.label+' · потеря оценки '+(automatic.loss/100).toFixed(2)+' п.'+(automatic.bestMove?' · лучший ход '+automatic.bestMove:''):mark.label;
         if(mark.image) {const image=document.createElement('img');image.src=mark.image;image.alt=mark.label;badge.append(image);}
         else badge.textContent=mark.symbol;
         b.append(badge);
