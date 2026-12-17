@@ -152,7 +152,7 @@ export function playBotMove(fen,rating=1200,signal) {
           stage=2;worker.postMessage('position fen '+fen);
           worker.postMessage('go movetime '+Math.round(220+elo/4));
         } else if(stage===2&&line.startsWith('bestmove ')){
-          const move=line.split(/\\s+/)[1];
+          const move=line.split(/\s+/)[1];
           finish(null,move&&move!=='(none)'?move:'');
         }
       }
