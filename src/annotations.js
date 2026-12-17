@@ -1,6 +1,6 @@
 // Optional image paths are relative to the site root. Add artwork to image/moves/.
 export const CLASSIFICATIONS = [
-  {id:'brilliant',label:'Блестящий',symbol:'!!',color:'#1bbfae',image:null},
+  {id:'brilliant',label:'Блестящий',symbol:'💎',color:'#1bbfae',image:null},
   {id:'great',label:'Отличный',symbol:'!',color:'#59b8e9',image:null},
   {id:'best',label:'Лучший',symbol:'★',color:'#78b84a',image:null},
   {id:'excellent',label:'Превосходный',symbol:'✦',color:'#84b957',image:null},
