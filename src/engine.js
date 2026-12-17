@@ -139,7 +139,6 @@ function chooseStyleMove(fen,candidates,fallback,style){
       if(move.flags.includes('k')||move.flags.includes('q'))bonus+=125;
       if(move.piece==='k'&&!move.flags.includes('k')&&!move.flags.includes('q'))bonus-=55;
       if(move.captured)bonus+=move.captured==='q'?75:25;
-      if(chess.isCheck())bonus+=90;
     }
     if(style==='positional'){
       if(center.includes(move.to))bonus+=42;
