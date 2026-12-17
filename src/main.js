@@ -129,12 +129,14 @@ function reviewLabels(key=reviewKey()) {
 }
 function canAnalyzeReview() {return user?.uid===ADMIN_UID&&allMoves().length>0&&(!game||game.status==='finished'||(historyReviewing&&game.status==='review'));}
 function engineScore(result) {if(!result)return 0;if(result.mate!==null)return result.mate>0?100000-Math.min(99,Math.abs(result.mate))*1000:-100000+Math.min(99,Math.abs(result.mate))*1000;return result.scoreCp||0;}
-function classifyEngineMove(before,after,move,forced) {
+function classifyEngineMove(before,after,move,forced,afterPosition) {
   const loss=Math.max(0,Math.round(engineScore(before)+engineScore(after)));
   const exact=before?.bestMove===move.from+move.to+(move.promotion||'');
+  const response=after?.bestMove||'',reply=afterPosition?.moves({verbose:true}).find(m=>m.from===response.slice(0,2)&&m.to===response.slice(2,4));
+  const sacrificed=move.piece!=='p'&&reply?.to===move.to&&!!reply.captured;
   let id='blunder';
   if(forced) id='forced';
-  else if(exact&&loss<=10&&move.captured&&({p:1,n:3,b:3,r:5,q:9,k:0})[move.piece]>=({p:1,n:3,b:3,r:5,q:9,k:0})[move.captured]+2) id='brilliant';
+  else if(exact&&loss<=10&&sacrificed) id='brilliant';
   else if(exact) id='best';
   else if(loss<=10) id='great';
   else if(loss<=25) id='excellent';
@@ -852,7 +854,7 @@ $('review-engine-start').onclick=async()=>{
     const evaluations=await analyzePositions(fens,8,(done,total)=>{$('review-engine-status').textContent='Stockfish анализирует позиции: '+done+' / '+total;},controller.signal);
     const labels=played.map((move,index)=>{
       const pos=new Chess(fens[index]);
-      const result=classifyEngineMove(evaluations[index],evaluations[index+1],move,pos.moves().length===1);
+      const result=classifyEngineMove(evaluations[index],evaluations[index+1],move,pos.moves().length===1,new Chess(fens[index+1]));
       if(chess.isCheckmate()&&index===played.length-1)result.id='checkmate';
       else if(chess.isDraw()&&index===played.length-1)result.id='draw';
       return result;
