@@ -97,7 +97,7 @@
             <button id="reset" class="secondary"><svg><use href="#i-refresh"/></svg>Начать заново</button>
             <button id="pgn-open" class="secondary">PGN · Импорт и экспорт</button>
             <div id="ready-box" class="turn-card" hidden><div><strong>Подтверди готовность</strong><small id="ready-count"></small></div><button id="ready-btn" class="primary">Готов</button></div>
-            <div id="engine-box" class="engine-box" hidden><button id="engine-toggle" class="secondary">Stockfish · включить анализ</button><small class="muted">Личный анализ администратора. Работает во время партии, ходы за тебя не делает.</small><output id="engine-result" hidden></output></div>
+            <div id="engine-box" class="engine-box" hidden><button id="engine-toggle" class="secondary">Stockfish · включить анализ</button><small class="muted">Личный анализ администратора. Работает во время партии, ходы за тебя не делает.</small><output id="engine-result" hidden></output><div id="engine-candidates" class="engine-candidates" hidden></div></div>
             <button id="local-mode" class="secondary" hidden>Локальная доска</button>
             <button id="resume" class="secondary" hidden>Вернуться к партии</button>
             <button id="cancel-room" class="secondary danger" hidden>Закрыть комнату</button>
@@ -208,6 +208,7 @@
         </div>
         <div class="appearance-section piece-skin-section"><h3>Фигуры</h3><p class="muted">Скин применяется только к твоим фигурам.</p>
           <div id="piece-skins" class="theme-gallery" role="group" aria-label="Скин фигур"></div>
+        <div class="appearance-section name-animation-section"><h3>Анимация ника</h3><p class="muted">Анимация применяется к твоему нику в партии и профиле.</p><label class="field-label" for="name-animation">Стиль</label><select id="name-animation"><option value="shimmer">Перелив</option><option value="pulse">Мягкое свечение</option><option value="float">Плавное движение</option><option value="underline">Световая линия</option><option value="none">Без анимации</option></select><strong id="name-animation-preview" class="name-animation-preview">Toolgool</strong></div>
         </div>
       </div>
       <div class="surface settings-card settings-effects"><details class="appearance-details"><summary><strong>Эффекты движения</strong></summary>
