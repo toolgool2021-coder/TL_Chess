@@ -30,11 +30,54 @@ let trail=effectId(localStorage.getItem('tl-chess-trail'));
 let captureStyle=captureEffectId(localStorage.getItem('tl-chess-capture'));
 let winStyle=localStorage.getItem('tl-chess-win') || 'glow',lossStyle=localStorage.getItem('tl-chess-loss') || 'fade';
 let nameAnimation=localStorage.getItem('tl-chess-name-animation')||'shimmer';
+let nameColor=localStorage.getItem('tl-chess-name-color')||'violet';
 const NAME_ANIMATIONS=['shimmer','pulse','float','underline'];
+const NAME_PALETTES={
+  violet:{name:'Лавандовая',a:'#d9ccff',b:'#fff',c:'#9b7aff',glow:'#a98cff99'},
+  cyan:{name:'Ледяная',a:'#b8f4ff',b:'#fff',c:'#48cbe8',glow:'#55dfff99'},
+  sunset:{name:'Закат',a:'#ffb36b',b:'#fff0c7',c:'#ff5c8a',glow:'#ff765eaa'},
+  gold:{name:'Золото',a:'#ffe58a',b:'#fff9d6',c:'#d79527',glow:'#ffc83d99'},
+  emerald:{name:'Изумрудная',a:'#a9ffd3',b:'#effff8',c:'#26b77a',glow:'#39e89c99'},
+  sapphire:{name:'Сапфир',a:'#9ccaff',b:'#f0f6ff',c:'#3979ff',glow:'#4d91ff99'},
+  ruby:{name:'Рубин',a:'#ffb2c0',b:'#fff0f3',c:'#e53d68',glow:'#ff416c99'},
+  aurora:{name:'Полярная',a:'#89ffe4',b:'#e8fff9',c:'#a27bff',glow:'#61ffe2aa'},
+  silver:{name:'Серебро',a:'#d6deef',b:'#fff',c:'#8793ad',glow:'#d7e3ff88'},
+  crimson:{name:'Кримсон',a:'#ff9d87',b:'#ffe0b7',c:'#d72f55',glow:'#ff523f99'},
+  galaxy:{name:'Галактика',a:'#e7aaff',b:'#eff0ff',c:'#6878ff',glow:'#a66dff99'},
+  neon:{name:'Неон',a:'#93fff4',b:'#fff',c:'#fb7aff',glow:'#43f4ffaa'}
+};
+const BASIC_NAME_PALETTES=['violet','cyan'];
 if(!NAME_ANIMATIONS.includes(nameAnimation))nameAnimation='shimmer';
+if(!NAME_PALETTES[nameColor])nameColor='violet';
 function canUseNameAnimation(profile=user?.profile,uid=user?.uid) {return uid===ADMIN_UID||Number(profile?.rating||0)>=1200;}
-function updateNameAnimationGate() {const select=$('name-animation'),note=$('name-animation-lock');if(!select)return;const allowed=canUseNameAnimation();select.disabled=!allowed;if(note)note.hidden=allowed;setNameAnimation($('name-animation-preview'),allowed);}
-function setNameAnimation(el,active) {el.classList.remove(...NAME_ANIMATIONS.map(x=>'admin-name-'+x));if(active&&nameAnimation!=='none')el.classList.add('admin-name-'+nameAnimation);}
+function updateNameAnimationGate() {
+  const select=$('name-animation'),colorSelect=$('name-color'),note=$('name-animation-lock'),colorNote=$('name-color-privilege');
+  if(!select)return;
+  const allowed=canUseNameAnimation(),admin=user?.uid===ADMIN_UID;
+  select.disabled=!allowed;
+  if(note)note.hidden=allowed;
+  if(colorSelect) {
+    const tier=admin?'admin':'basic',ids=admin?Object.keys(NAME_PALETTES):BASIC_NAME_PALETTES;
+    if(colorSelect.dataset.tier!==tier) {
+      colorSelect.replaceChildren(...ids.map(id=>{const option=document.createElement('option');option.value=id;option.textContent=NAME_PALETTES[id].name;return option;}));
+      colorSelect.dataset.tier=tier;
+    }
+    if(user&&!admin&&!BASIC_NAME_PALETTES.includes(nameColor)){nameColor='violet';localStorage.setItem('tl-chess-name-color',nameColor);}
+    colorSelect.value=ids.includes(nameColor)?nameColor:'violet';
+    colorSelect.disabled=!allowed;
+    if(colorNote)colorNote.textContent=admin?'Админская палитра: 10 эксклюзивных цветов. Остальным доступны два базовых.':'Два базовых цвета. Расширенная палитра доступна только админу.';
+  }
+  setNameAnimation($('name-animation-preview'),allowed);
+}
+function setNameAnimation(el,active) {
+  el.classList.remove(...NAME_ANIMATIONS.map(x=>'admin-name-'+x));
+  for(const prop of ['--name-a','--name-b','--name-c','--name-glow'])el.style.removeProperty(prop);
+  if(!active||nameAnimation==='none')return;
+  const palette=NAME_PALETTES[nameColor]||NAME_PALETTES.violet;
+  el.style.setProperty('--name-a',palette.a);el.style.setProperty('--name-b',palette.b);
+  el.style.setProperty('--name-c',palette.c);el.style.setProperty('--name-glow',palette.glow);
+  el.classList.add('admin-name-'+nameAnimation);
+}
 const xp=()=>user?.profile?.xp||0;
 const rewardUnlocked=key=>user?.uid===ADMIN_UID||unlocked(key,xp());
 const prefs={sound:localStorage.getItem('tl-chess-sound')!=='off',
@@ -269,10 +312,11 @@ function choiceButton(id,name,art) {
   return button;
 }
 function setupAppearance() {
-  const boards=$('board-themes'),pieces=$('piece-skins'),animationSelect=$('name-animation');
+  const boards=$('board-themes'),pieces=$('piece-skins'),animationSelect=$('name-animation'),colorSelect=$('name-color');
   animationSelect.value=nameAnimation;
   updateNameAnimationGate();
   animationSelect.onchange=()=>{if(!canUseNameAnimation())return;nameAnimation=animationSelect.value;localStorage.setItem('tl-chess-name-animation',nameAnimation);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
+  colorSelect.onchange=()=>{const ids=user?.uid===ADMIN_UID?Object.keys(NAME_PALETTES):BASIC_NAME_PALETTES;if(!canUseNameAnimation()||!ids.includes(colorSelect.value))return;nameColor=colorSelect.value;localStorage.setItem('tl-chess-name-color',nameColor);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
   for(const theme of BOARD_THEMES) {
     const art=document.createElement('span');art.className='board-swatch';
     art.style.setProperty('--sw-light',theme.light);art.style.setProperty('--sw-dark',theme.dark);
