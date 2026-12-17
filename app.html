@@ -59,6 +59,7 @@
             <button id="classify-live-move" class="secondary" title="Оценить последний ход" hidden>✦ Оценить ход</button>
             <button id="flip" class="secondary" aria-label="Повернуть доску"><svg><use href="#i-flip"/></svg><span>Повернуть</span></button>
           </div>
+          <div class="history-controls board-history-controls" aria-label="Переход по ходам"><button id="prev-ply" class="secondary" aria-label="Предыдущий ход">‹</button><span id="ply-label"></span><button id="next-ply" class="secondary" aria-label="Следующий ход">›</button><button id="live-ply" class="secondary">К текущему</button></div>
           <div id="draw-tools" class="draw-tools" hidden>
             <p>Выбери цвет для стрелки или значок для отметки клетки.</p>
             <div class="draw-options">
@@ -80,7 +81,7 @@
           <details class="panel-section" id="history-section">
             <summary>История ходов <span id="move-count">0</span></summary>
             <div id="moves-content" class="tab-content">
-              <div class="history-controls"><button id="prev-ply" class="secondary" aria-label="Предыдущий ход">‹</button><span id="ply-label"></span><button id="next-ply" class="secondary" aria-label="Следующий ход">›</button><button id="live-ply" class="secondary">К текущему</button></div>
+              
               <div id="move-list" class="move-list"></div>
               <button id="classify-move" class="secondary">Отметить ход</button>
               <div id="review-engine-box" class="review-engine-box" hidden>
