@@ -121,6 +121,12 @@ function position() {
 const markKey=()=>game?.id||'local';
 function currentPly() {return historyPly===null?allMoves().length:historyPly;}
 function reviewKey() {return game?.id||'local:'+local.history().join(' ');}
+function reviewLabels(key=reviewKey()) {
+  if(user?.uid!==ADMIN_UID)return null;
+  let labels=reviewAnalyses.get(key);
+  if(!labels){try{labels=JSON.parse(localStorage.getItem('tl-chess-engine-review:'+key)||'null');if(Array.isArray(labels))reviewAnalyses.set(key,labels);}catch{}}
+  return labels;
+}
 function canAnalyzeReview() {return user?.uid===ADMIN_UID&&allMoves().length>0&&(!game||game.status==='finished'||(historyReviewing&&game.status==='review'));}
 function engineScore(result) {if(!result)return 0;if(result.mate!==null)return result.mate>0?100000-Math.min(99,Math.abs(result.mate))*1000:-100000+Math.min(99,Math.abs(result.mate))*1000;return result.scoreCp||0;}
 function classifyEngineMove(before,after,move,forced) {
@@ -599,7 +605,7 @@ function render() {
   $('ready-btn').disabled = !!game && (game.white===user?.uid ? game.readyWhite : game.readyBlack);
   $('engine-box').hidden = !engineAllowed();
   $('review-engine-box').hidden=!canAnalyzeReview();
-  $('review-engine-start').disabled=!!reviewAbort||!canAnalyzeReview();
+  $('review-engine-start').disabled=!canAnalyzeReview();
   $('review-engine-start').textContent=reviewAbort?'Остановить анализ':'✦ Анализировать партию';
   $('engine-toggle').title='Личный анализ Stockfish. Рекомендации видны только администратору.';
   const canStartNext=!game||['finished','cancelled'].includes(game.status);
@@ -818,7 +824,7 @@ function renderMoves() {
     const number=document.createElement('span');number.textContent=(i/2+1)+'.';row.append(number);
     for(let j=i;j<Math.min(i+2,moves.length);j++) {
       const b=document.createElement('button');b.className='move-choice'+(ply===j+1?' current':'');
-      const automatic=reviewAnalyses.get(reviewKey())?.[j];
+      const automatic=reviewLabels()?.[j];
       const mark=CLASSIFICATIONS.find(c=>c.id===marks.get(markKey()+':'+(j+1)))||CLASSIFICATIONS.find(c=>c.id===automatic?.id);
       b.append(document.createTextNode(moves[j]));
       if(mark) {
@@ -852,6 +858,7 @@ $('review-engine-start').onclick=async()=>{
       return result;
     });
     reviewAnalyses.set(reviewKey(),labels);
+    try{localStorage.setItem('tl-chess-engine-review:'+reviewKey(),JSON.stringify(labels));}catch{}
     $('review-engine-status').textContent='Готово: оценено ходов '+labels.length+'. Значки добавлены в историю.';
     renderMoves();
   } catch(e) {
