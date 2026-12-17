@@ -1057,7 +1057,7 @@ function renderBotRoster(){
  const host=$('bot-roster'),input=$('bot-persona');
  if(!host||!input)return;
  const selected=input.value||'luna';
- host.innerHTML=Object.entries(BOT_PERSONAS).map(([id,bot])=>`<button type="button" class="bot-roster-card${id===selected?' selected':''}" data-bot-id="${id}" aria-pressed="${id===selected}"><span class="bot-roster-avatar" aria-hidden="true"><img src="${bot.avatar}" alt="" loading="lazy"></span><span class="bot-roster-name">${bot.name}</span><span class="bot-roster-label">Соперник</span></button>`).join('');
+ host.innerHTML=Object.entries(BOT_PERSONAS).map(([id,bot])=>`<button type="button" class="bot-roster-card${id===selected?' selected':''}" data-bot-id="${id}" aria-pressed="${id===selected}"><span class="bot-roster-avatar" aria-hidden="true"><img src="${bot.avatar}" alt="" loading="lazy"></span><span class="bot-roster-name">${bot.name}</span><span class="bot-roster-label">Свой характер</span></button>`).join('');
  host.querySelectorAll('[data-bot-id]').forEach(button=>button.addEventListener('click',()=>{
   input.value=button.dataset.botId;localStorage.setItem('tl-chess-bot-persona',input.value);renderBotRoster();
  }));
