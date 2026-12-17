@@ -32,6 +32,8 @@ let winStyle=localStorage.getItem('tl-chess-win') || 'glow',lossStyle=localStora
 let nameAnimation=localStorage.getItem('tl-chess-name-animation')||'shimmer';
 const NAME_ANIMATIONS=['shimmer','pulse','float','underline'];
 if(!NAME_ANIMATIONS.includes(nameAnimation))nameAnimation='shimmer';
+function canUseNameAnimation(profile=user?.profile,uid=user?.uid) {return uid===ADMIN_UID||Number(profile?.rating||0)>=1200;}
+function updateNameAnimationGate() {const select=$('name-animation'),note=$('name-animation-lock');if(!select)return;const allowed=canUseNameAnimation();select.disabled=!allowed;if(note)note.hidden=allowed;setNameAnimation($('name-animation-preview'),allowed);}
 function setNameAnimation(el,active) {el.classList.remove(...NAME_ANIMATIONS.map(x=>'admin-name-'+x));if(active&&nameAnimation!=='none')el.classList.add('admin-name-'+nameAnimation);}
 const xp=()=>user?.profile?.xp||0;
 const rewardUnlocked=key=>user?.uid===ADMIN_UID||unlocked(key,xp());
@@ -281,8 +283,8 @@ function choiceButton(id,name,art) {
 function setupAppearance() {
   const boards=$('board-themes'),pieces=$('piece-skins'),animationSelect=$('name-animation');
   animationSelect.value=nameAnimation;
-  setNameAnimation($('name-animation-preview'),true);
-  animationSelect.onchange=()=>{nameAnimation=animationSelect.value;localStorage.setItem('tl-chess-name-animation',nameAnimation);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
+  updateNameAnimationGate();
+  animationSelect.onchange=()=>{if(!canUseNameAnimation())return;nameAnimation=animationSelect.value;localStorage.setItem('tl-chess-name-animation',nameAnimation);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
   for(const theme of BOARD_THEMES) {
     const art=document.createElement('span');art.className='board-swatch';
     art.style.setProperty('--sw-light',theme.light);art.style.setProperty('--sw-dark',theme.dark);
@@ -671,7 +673,7 @@ function renderPlayerIdentity() {
     const uid=game?.[color==='w'?'white':'black'];
     const p=uid && uid===user?.uid ? user.profile : playerProfiles.get(uid);
     const self=!!uid && uid===user?.uid;
-    setNameAnimation($(slot+'-name'),uid===ADMIN_UID);
+    setNameAnimation($(slot+'-name'),uid===ADMIN_UID||(self&&canUseNameAnimation(p,uid)));
     $(slot+'-name').classList.toggle('player-profile-link',!!uid);
     $(slot+'-name').tabIndex=uid?0:-1;
     $(slot+'-name').setAttribute('role',uid?'button':'text');
@@ -695,7 +697,7 @@ async function openPlayerProfile(uid) {
     const identity=document.createElement('div');identity.className='public-profile-identity';
     const avatar=document.createElement('span');avatar.className='public-profile-avatar';setAvatar(avatar,p.avatarUrl);
     const nameBlock=document.createElement('div'),name=document.createElement('strong'),handle=document.createElement('small');
-    name.textContent=p.name||'Игрок';setNameAnimation(name,uid===ADMIN_UID);
+    name.textContent=p.name||'Игрок';setNameAnimation(name,uid===ADMIN_UID||(uid===user?.uid&&Number(p?.rating||0)>=1200));
     handle.textContent=p.username?'@'+p.username:'Игрок TL Chess';nameBlock.append(name,handle);identity.append(avatar,nameBlock);
     const stats=document.createElement('div');stats.className='public-profile-stats';
     const winRate=p.games?Math.round((p.wins||0)/p.games*100):0;
@@ -745,13 +747,13 @@ function loadPlayerProfiles(g) {
       .catch(()=>playerProfiles.delete(uid));
   }
 }
-function matchIntroCard(name,avatarUrl,theme,label,isAdmin=false) {
+function matchIntroCard(name,avatarUrl,theme,label,isAdmin=false,rating=0) {
   const card=document.createElement('div');card.className='match-intro-card';
   const sample=document.createElement('div');sample.className='match-intro-board';applyBoardTheme(sample,theme);
   const identity=document.createElement('div');identity.className='match-intro-identity';
   const avatar=document.createElement('span');avatar.className='match-intro-avatar';setAvatar(avatar,avatarUrl);
   const text=document.createElement('div'),who=document.createElement('strong'),caption=document.createElement('small');
-  setNameAnimation(who,isAdmin);
+  setNameAnimation(who,isAdmin||Number(rating||0)>=1200);
   who.textContent=name;caption.textContent=label;text.append(who,caption);identity.append(avatar,text);
   card.append(sample,identity);return card;
 }
@@ -760,8 +762,8 @@ function refreshMatchIntro(g) {
   const mySide=g.white===user?.uid?'white':'black',opSide=mySide==='white'?'black':'white';
   const opponentUid=g[opSide],opponent=playerProfiles.get(opponentUid)||{};
   const mine=user?.profile||{};
-  const opponentCard=matchIntroCard(g[opSide+'Name']||'Соперник',opponent.avatarUrl,opponent.boardTheme||'lavender','СОПЕРНИК',opponentUid===ADMIN_UID);
-  const selfCard=matchIntroCard(mine.name||'Ты',mine.avatarUrl,mine.boardTheme||myBoard,'ТВОЯ ДОСКА',user?.uid===ADMIN_UID);
+  const opponentCard=matchIntroCard(g[opSide+'Name']||'Соперник',opponent.avatarUrl,opponent.boardTheme||'lavender','СОПЕРНИК',opponentUid===ADMIN_UID,opponent.rating);
+  const selfCard=matchIntroCard(mine.name||'Ты',mine.avatarUrl,mine.boardTheme||myBoard,'ТВОЯ ДОСКА',user?.uid===ADMIN_UID,mine.rating);
   const vs=document.createElement('span');vs.className='match-intro-vs';vs.textContent='VS';
   overlay.replaceChildren(opponentCard,vs,selfCard);
 }
@@ -1102,20 +1104,21 @@ function showBoardEvent(text,key,finished=false) {
 }
 $('accept-claim').onclick=()=>run(()=>client.request('accept_claim',{id:gameId}));
 function profileDisplay() {
+  updateNameAnimationGate();
   $('admin-nav').hidden=user?.uid!==ADMIN_UID;
   if(user?.uid!==ADMIN_UID) stopHint();
   if(user) {
     const state=$('auth-state'),name=document.createElement('span');
-    name.textContent=user.profile.name;setNameAnimation(name,user.uid===ADMIN_UID);
+    name.textContent=user.profile.name;setNameAnimation(name,canUseNameAnimation(user.profile,user.uid));
     state.replaceChildren(document.createTextNode('Выполнен вход · '),name);
   } else $('auth-state').textContent=authMode==='register'?'Создай аккаунт, чтобы сохранить рейтинг и прогресс.':'Войди, чтобы играть онлайн и сохранять рейтинг.';
   $('auth-title').hidden=!!user; $('auth-state').hidden=!!user; const authModePanel=document.querySelector('.auth-mode');if(authModePanel)authModePanel.hidden=!!user;
   $('auth-form').hidden=!!user; $('google-login').hidden=!!user; $('logout').hidden=!user;
   $('identity-surface').hidden=!user;
   $('profile-display-name').textContent=user ? user.profile.name : 'Гость';
-  setNameAnimation($('profile-display-name'),user?.uid===ADMIN_UID);
+  setNameAnimation($('profile-display-name'),canUseNameAnimation());
   $('profile-handle').textContent=user?.profile.username ? '@'+user.profile.username : '';
-  setNameAnimation($('profile-handle'),user?.uid===ADMIN_UID);
+  setNameAnimation($('profile-handle'),canUseNameAnimation());
   setAvatar($('profile-avatar'),user?.profile.avatarUrl);
   $('profile-progress').hidden=!user;
   if(user) {
@@ -1146,7 +1149,7 @@ function refreshLeaders() {
       setAvatar(avatar,p.avatarUrl);
       n.type='button';n.className='leader-profile-link';n.onclick=()=>openPlayerProfile(p.uid);
       const displayName=document.createElement('strong');displayName.textContent=p.name;
-      setNameAnimation(displayName,user?.uid===ADMIN_UID&&p.username===user?.profile?.username);
+      setNameAnimation(displayName,user?.uid===ADMIN_UID||(user?.uid===p.uid&&Number(p?.rating||0)>=1200));
       n.append(displayName);
       if(p.username) {const handle=document.createElement('small');handle.textContent='@'+p.username;n.append(handle);}
       r.textContent=p.rating; li.append(avatar,n,r); return li;
