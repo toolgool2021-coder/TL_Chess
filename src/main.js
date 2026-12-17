@@ -45,7 +45,7 @@ let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, captureDemoTim
 const marks=new Map();
 const reviewAnalyses=new Map();
 let reviewAbort=null;
-let hintOn = false, hintAbort, hintMove = '', engineVariations=[], selectedVariation='', checked = new Set(), checking = new Set(), inspectedOpponentTurns=new Map();
+let hintOn = false, hintAbort, hintMove = '', engineVariations=[], engineFen='', selectedVariation='', checked = new Set(), checking = new Set(), inspectedOpponentTurns=new Map();
 const sideName = c => c === 'w' ? 'Белые' : 'Чёрные';
 const online = () => !!game;
 function ownColor(g=game) {
@@ -153,26 +153,6 @@ function classifyEngineMove(before,after,move,forced,afterPosition) {
   else if(loss<=200) id='mistake';
   return {id,loss,bestMove:before?.bestMove||''};
 }
-const liveAnalysisJobs=new Set();
-async function classifyLatestLiveMove(g) {
-  if(user?.uid!==ADMIN_UID||g.status!=='active'||(g.white!==user.uid&&g.black!==user.uid)||!g.moves?.length)return;
-  const ply=g.moves.length,key=g.id+':'+ply;
-  if(liveAnalysisJobs.has(key)||reviewLabels(g.id)?.[ply-1])return;
-  liveAnalysisJobs.add(key);
-  try {
-    const before=new Chess();
-    for(const raw of g.moves.slice(0,-1))before.move({from:raw.from,to:raw.to,...(raw.promotion?{promotion:raw.promotion}:{})});
-    const beforeFen=before.fen(),raw=g.moves[ply-1],move=before.move({from:raw.from,to:raw.to,...(raw.promotion?{promotion:raw.promotion}:{})});
-    if(!move)return;
-    const evaluations=await analyzePositions([beforeFen,before.fen()],9);
-    if(game?.id!==g.id||game.status!=='active'||game.moves.length<ply)return;
-    const labels=reviewLabels(g.id)||[];
-    labels[ply-1]=classifyEngineMove(evaluations[0],evaluations[1],move,before.moves().length===1,before);
-    reviewAnalyses.set(g.id,labels);
-    try{localStorage.setItem('tl-chess-engine-review:v2:'+g.id,JSON.stringify(labels));}catch{}
-    renderMoves();
-  } catch(error) { if(game?.id===g.id&&user?.uid===ADMIN_UID) $('review-engine-status').textContent=error.message||'Stockfish не смог оценить ход.'; }
-}
 function engineAllowed() {
   if(user?.uid!==ADMIN_UID) return false;
   if(!game) return true;
@@ -183,14 +163,15 @@ function engineAllowed() {
 }
 const tools=boardTools({board:$('board'),overlay:$('board-overlay'),getContext:()=>{
   const ply=currentPly(),m=allMoves()[ply-1],fen=position().fen();
-  const chosen=engineVariations.find(v=>v.bestMove===hintMove),best=Math.max(-100000,...engineVariations.map(variationScore));
+  const analysisCurrent=hintOn&&engineAllowed()&&engineFen===fen;
+  const chosen=analysisCurrent?engineVariations.find(v=>v.bestMove===hintMove):null,best=Math.max(-100000,...engineVariations.map(variationScore));
   const chosenIndex=engineVariations.indexOf(chosen),hintMark=chosen?variationMark(chosen,chosenIndex,best,fen)?.id:'best';
-  const candidates=hintOn&&engineAllowed()?engineVariations.map((v,index)=>{
+  const candidates=analysisCurrent?engineVariations.map((v,index)=>{
     const move=new Chess(fen).move({from:v.bestMove.slice(0,2),to:v.bestMove.slice(2,4),...(v.bestMove.length>4?{promotion:v.bestMove[4]}:{})});
     const mark=variationMark(v,index,best,fen);
     return move?{from:move.from,to:move.to,mark:mark?.id||'best',title:(mark?.label||'Вариант')+' ход · '+move.san}:null;
   }).filter(Boolean):[];
-  return {key:markKey()+':'+fen,flipped,hint:hintOn&&engineAllowed()?hintMove:'',hintMark,candidates,mark:marks.get(markKey()+':'+ply)||reviewLabels()?.[ply-1]?.id,last:m?.to};
+  return {key:markKey()+':'+fen,flipped,hint:analysisCurrent?hintMove:'',hintMark,candidates,mark:marks.get(markKey()+':'+ply)||reviewLabels()?.[ply-1]?.id,last:m?.to};
 }});
 const icon = name => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1027,7 +1008,6 @@ function watch(id, initialGame = null) {
     if(g.status==='active' && reviewing?.id!==g.id) {
       if(engineAllowed()&&!hintOn){hintOn=true;$('engine-toggle').textContent='Скрыть анализ';}
       inspectOpponent(g);
-      classifyLatestLiveMove(g);
       if(g.result) run(()=>maybeClaim(g));
     }
     if(hintOn && engineAllowed()) refreshHint();
@@ -1252,16 +1232,36 @@ $('analytics').onchange=()=>{
   client.analyticsConsent(metricsEnabled).then(()=>{if(metricsEnabled) log('interface_open');}).catch(report);
 };
 function stopHint() {
-  hintOn=false; hintAbort?.abort(); hintMove='';engineVariations=[];selectedVariation='';
+  hintOn=false; hintAbort?.abort(); hintMove='';engineVariations=[];engineFen='';selectedVariation='';
   $('engine-result').hidden=true;$('engine-candidates').hidden=true;$('engine-toggle').textContent='Stockfish · анализ';
 }
 function variationScore(v) {
   if(v.mate!==null)return v.mate>0?100000-Math.abs(v.mate)*1000:-100000+Math.abs(v.mate)*1000;
   return v.scoreCp||0;
 }
+const OPENING_LINES=[
+  ['e4','e5','Nf3','Nc6','Bb5','a6','Ba4','Nf6','O-O','Be7'],
+  ['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d3','d6'],
+  ['e4','c5','Nf3','d6','d4','cxd4','Nxd4','Nf6','Nc3'],
+  ['e4','e6','d4','d5','Nc3','Nf6'],
+  ['e4','c6','d4','d5','Nc3','dxe4','Nxe4','Bf5'],
+  ['d4','d5','c4','e6','Nc3','Nf6','Bg5','Be7'],
+  ['d4','Nf6','c4','g6','Nc3','Bg7','e4','d6'],
+  ['c4','e5','Nc3','Nf6','g3','d5'],
+  ['Nf3','d5','g3','Nf6','Bg2','e6','O-O','Be7']
+];
+function isTheoreticalMove(fen,uci) {
+  try {
+    const chess=new Chess(fen),move=chess.move({from:uci.slice(0,2),to:uci.slice(2,4),...(uci.length>4?{promotion:uci[4]}:{})});
+    if(!move)return false;
+    const history=(game?game.san:local.history()).slice(0,currentPly());
+    return OPENING_LINES.some(line=>history.length<line.length&&history.every((san,i)=>line[i]===san)&&line[history.length]===move.san);
+  } catch {return false;}
+}
 function variationMark(v,index,bestScore,fen='') {
   const loss=Math.max(0,Math.round(bestScore-variationScore(v)));
-  if(loss<=10&&fen&&v.pv?.[1]) {
+  if(fen&&loss<=50&&isTheoreticalMove(fen,v.bestMove))return CLASSIFICATIONS.find(x=>x.id==='book');
+  if(loss<=10&&fen&&v.pv?.[1])try {
     const chess=new Chess(fen),uci=v.bestMove;
     const move=chess.move({from:uci.slice(0,2),to:uci.slice(2,4),...(uci.length>4?{promotion:uci[4]}:{})});
     if(move) {
@@ -1271,7 +1271,7 @@ function variationMark(v,index,bestScore,fen='') {
       if(move.piece!=='p'&&offered>=250&&reply?.to===move.to&&reply.captured===move.piece)
         return CLASSIFICATIONS.find(x=>x.id==='brilliant');
     }
-  }
+  } catch {}
   if(index===0)return CLASSIFICATIONS.find(x=>x.id==='best');
   const id=loss<=10?'great':loss<=25?'excellent':loss<=50?'good':loss<=100?'inaccuracy':loss<=200?'mistake':'blunder';
   return CLASSIFICATIONS.find(x=>x.id===id);
@@ -1316,17 +1316,17 @@ async function playEngineCandidate(uci,fen) {
 async function refreshHint() {
   if(!hintOn||!engineAllowed())return;
   hintAbort?.abort();hintAbort=new AbortController();
-  const signal=hintAbort.signal,fen=position().fen();
+  const signal=hintAbort.signal,fen=position().fen();engineFen='';
   $('engine-result').hidden=false;$('engine-result').textContent='Stockfish ищет лучшие варианты…';
   $('engine-candidates').hidden=true;
   try {
-    const variations=await analyzeVariations(fen,10,4,signal);
-    if(signal.aborted)return;
-    engineVariations=variations;
+    const variations=await analyzeVariations(fen,7,3,signal);
+    if(signal.aborted||position().fen()!==fen)return;
+    engineVariations=variations;engineFen=fen;
     if(!selectedVariation||!variations.some(v=>v.bestMove===selectedVariation))selectedVariation=variations[0]?.bestMove||'';
     hintMove=selectedVariation||variations[0]?.bestMove||'';
     const best=new Chess(fen).move({from:variations[0].bestMove.slice(0,2),to:variations[0].bestMove.slice(2,4),...(variations[0].bestMove.length>4?{promotion:variations[0].bestMove[4]}:{})});
-    $('engine-result').textContent='4 варианта · лучший: '+(best?.san||variations[0].bestMove);
+    $('engine-result').textContent=variations.length+' варианта · лучший: '+(best?.san||variations[0].bestMove);
     renderEngineCandidates(fen);render();
   } catch(e) {if(!signal.aborted){stopHint();report(e);render();}}
 }
