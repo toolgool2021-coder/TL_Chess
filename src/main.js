@@ -182,10 +182,15 @@ function engineAllowed() {
     (game.status==='review'&&adminReview);
 }
 const tools=boardTools({board:$('board'),overlay:$('board-overlay'),getContext:()=>{
-  const ply=currentPly(),m=allMoves()[ply-1];
+  const ply=currentPly(),m=allMoves()[ply-1],fen=position().fen();
   const chosen=engineVariations.find(v=>v.bestMove===hintMove),best=Math.max(-100000,...engineVariations.map(variationScore));
-  const chosenIndex=engineVariations.indexOf(chosen),hintMark=chosen?variationMark(chosen,chosenIndex,best)?.id:'best';
-  return {key:markKey()+':'+position().fen(),flipped,hint:hintOn&&engineAllowed()?hintMove:'',hintMark,mark:marks.get(markKey()+':'+ply)||reviewLabels()?.[ply-1]?.id,last:m?.to};
+  const chosenIndex=engineVariations.indexOf(chosen),hintMark=chosen?variationMark(chosen,chosenIndex,best,fen)?.id:'best';
+  const candidates=hintOn&&engineAllowed()?engineVariations.map((v,index)=>{
+    const move=new Chess(fen).move({from:v.bestMove.slice(0,2),to:v.bestMove.slice(2,4),...(v.bestMove.length>4?{promotion:v.bestMove[4]}:{})});
+    const mark=variationMark(v,index,best,fen);
+    return move?{from:move.from,to:move.to,mark:mark?.id||'best',title:(mark?.label||'Вариант')+' ход · '+move.san}:null;
+  }).filter(Boolean):[];
+  return {key:markKey()+':'+fen,flipped,hint:hintOn&&engineAllowed()?hintMove:'',hintMark,candidates,mark:marks.get(markKey()+':'+ply)||reviewLabels()?.[ply-1]?.id,last:m?.to};
 }});
 const icon = name => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1020,6 +1025,7 @@ function watch(id, initialGame = null) {
       client.signIn().then(u=>{if(user?.uid===u.uid){user=u;applyRewardPreferences();refreshRewards();profileDisplay();}}).catch(()=>{});
     }
     if(g.status==='active' && reviewing?.id!==g.id) {
+      if(engineAllowed()&&!hintOn){hintOn=true;$('engine-toggle').textContent='Скрыть анализ';}
       inspectOpponent(g);
       classifyLatestLiveMove(g);
       if(g.result) run(()=>maybeClaim(g));
@@ -1253,9 +1259,20 @@ function variationScore(v) {
   if(v.mate!==null)return v.mate>0?100000-Math.abs(v.mate)*1000:-100000+Math.abs(v.mate)*1000;
   return v.scoreCp||0;
 }
-function variationMark(v,index,bestScore) {
-  if(index===0)return CLASSIFICATIONS.find(x=>x.id==='best');
+function variationMark(v,index,bestScore,fen='') {
   const loss=Math.max(0,Math.round(bestScore-variationScore(v)));
+  if(loss<=10&&fen&&v.pv?.[1]) {
+    const chess=new Chess(fen),uci=v.bestMove;
+    const move=chess.move({from:uci.slice(0,2),to:uci.slice(2,4),...(uci.length>4?{promotion:uci[4]}:{})});
+    if(move) {
+      const replyUci=v.pv[1],reply=chess.move({from:replyUci.slice(0,2),to:replyUci.slice(2,4),...(replyUci.length>4?{promotion:replyUci[4]}:{})});
+      const value={p:100,n:320,b:330,r:500,q:900,k:20000};
+      const offered=value[move.piece]-(move.captured?value[move.captured]:0);
+      if(move.piece!=='p'&&offered>=250&&reply?.to===move.to&&reply.captured===move.piece)
+        return CLASSIFICATIONS.find(x=>x.id==='brilliant');
+    }
+  }
+  if(index===0)return CLASSIFICATIONS.find(x=>x.id==='best');
   const id=loss<=10?'great':loss<=25?'excellent':loss<=50?'good':loss<=100?'inaccuracy':loss<=200?'mistake':'blunder';
   return CLASSIFICATIONS.find(x=>x.id===id);
 }
