@@ -1076,8 +1076,8 @@ function botLine(rating,{move=null,position=null,actor='bot',event=null,personaI
  if(event==='check'&&actor==='player')lines=lines.filter(line=>line.startsWith('Ты '));
  if(event==='capture'&&actor==='bot')lines=lines.filter(line=>!line.startsWith('Ты '));
  if(event==='capture'&&actor==='player')lines=lines.filter(line=>line.startsWith('Ты '));
- if(event==='mate'&&actor==='bot')lines=lines.filter(line=>!line.match(/\\bты\\b/i));
- if(event==='mate'&&actor==='player')lines=lines.filter(line=>/\\bты\\b|отлич|хорошо|комбинац/i.test(line));
+ if(event==='mate'&&actor==='bot')lines=lines.filter(line=>!line.toLowerCase().includes('ты'));
+ if(event==='mate'&&actor==='player')lines=lines.filter(line=>line.toLowerCase().includes('ты')||/отлич|хорошо|комбинац/i.test(line));
  return lines[Math.floor(Math.random()*lines.length)];
 }
 async function runBotTurn(){
