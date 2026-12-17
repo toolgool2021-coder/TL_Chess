@@ -338,7 +338,7 @@ function setupAppearance() {
   updateNameAnimationGate();
   animationSelect.onchange=()=>{if(!canUseNameAnimation())return;nameAnimation=animationSelect.value;localStorage.setItem('tl-chess-name-animation',nameAnimation);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
   colorSelect.onchange=()=>{const ids=user?.uid===ADMIN_UID?Object.keys(NAME_PALETTES):BASIC_NAME_PALETTES;if(!canUseNameAnimation()||!ids.includes(colorSelect.value))return;nameColor=colorSelect.value;localStorage.setItem('tl-chess-name-color',nameColor);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
-  letterSelect.onchange=()=>{const ids=user?.uid===ADMIN_UID?NAME_LETTER_EFFECTS:BASIC_NAME_LETTER_EFFECTS;if(!canUseNameAnimation()||!ids.includes(letterSelect.value))return;nameLetterEffect=letterSelect.value;localStorage.setItem('tl-chess-name-letter-effect',nameLetterEffect);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
+  letterSelect.onchange=()=>{const ids=user?.uid===ADMIN_UID?NAME_LETTER_EFFECTS:['none',...BASIC_NAME_LETTER_EFFECTS];if(!canUseNameAnimation()||!ids.includes(letterSelect.value))return;nameLetterEffect=letterSelect.value;localStorage.setItem('tl-chess-name-letter-effect',nameLetterEffect);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
   for(const theme of BOARD_THEMES) {
     const art=document.createElement('span');art.className='board-swatch';
     art.style.setProperty('--sw-light',theme.light);art.style.setProperty('--sw-dark',theme.dark);
