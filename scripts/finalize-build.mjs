@@ -3,6 +3,7 @@ await rename('dist/app.html','dist/index.html');
 // Keep the single canonical icon in the published site.
 await mkdir('dist/image',{recursive:true});
 await cp('image/icon.png','dist/image/icon.png');
+await cp('image/bots','dist/image/bots',{recursive:true});
 const htmlPath='dist/index.html';
 const html= (await readFile(htmlPath,'utf8')).replace(/\.\/assets\/icon-[^"' ]+\.png/g,'./image/icon.png');
 await writeFile(htmlPath,html);
