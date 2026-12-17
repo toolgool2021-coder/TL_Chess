@@ -1,5 +1,6 @@
 from base_plugin import BasePlugin, MenuItemData, MenuItemType
 from android.content import Intent
+from ui.settings import Header, Text, Divider
 from android.net import Uri
 from android.app import Dialog
 from android.view import WindowManager
@@ -28,9 +29,16 @@ class TLChessPlugin(BasePlugin):
         self.dialog = None
         self.web_view = None
         self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.CHAT_ACTION_MENU,
+            text="Играть в TL Chess",
+            icon="msg_game",
+            item_id="tl_chess_open_chat",
+            on_click=self.open_chess,
+        ))
+        self.add_menu_item(MenuItemData(
             menu_type=MenuItemType.DRAWER_MENU,
             text="TL Chess",
-            subtext="Играть в шахматы",
+            subtext="Открыть игру",
             icon="msg_game",
             on_click=self.open_chess,
             priority=5,
@@ -44,6 +52,52 @@ class TLChessPlugin(BasePlugin):
             priority=6,
         ))
         self.logger.info("TL Chess 1.0.0 loaded")
+
+    def create_settings(self):
+        def text_row(label, detail=None, action=None, alias=None):
+            options = {"text": label}
+            if detail:
+                options["subtext"] = detail
+            if action:
+                options["on_click"] = lambda *_: action()
+            if alias:
+                options["link_alias"] = alias
+            try:
+                return Text(**options)
+            except TypeError:
+                options.pop("link_alias", None)
+                try:
+                    return Text(**options)
+                except TypeError:
+                    options.pop("subtext", None)
+                    return Text(**options)
+
+        return [
+            Header(text="TL Chess · Инструкция"),
+            text_row("Как запустить игру", "Открой любой чат и выбери «Играть в TL Chess» в меню действий чата."),
+            text_row("Где появится игра", "Шахматы откроются поверх текущего чата во встроенном окне Telegram. Закрой окно, чтобы вернуться в чат."),
+            Divider(),
+            Header(text="Документы и помощь"),
+            text_row("Условия и политика", "Открыть документы TL Chess", self._open_legal_from_settings, "documents"),
+            text_row("Поддержка", "Вопросы по аккаунту и партиям", self._open_support, "support"),
+        ]
+
+    def _open_legal_from_settings(self):
+        activity = self._activity(None)
+        if activity is None:
+            self.logger.warning("No active Activity to open TL Chess documents")
+            return
+        run_on_ui_thread(lambda: self._open_legal(activity))
+
+    def _open_support(self):
+        activity = self._activity(None)
+        if activity is None:
+            self.logger.warning("No active Activity to open TL Chess support")
+            return
+        url = "https://support.toolgool.site/?product=chess"
+        run_on_ui_thread(lambda: activity.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        ))
 
     def _activity(self, context):
         fragment = context.get("fragment") if isinstance(context, dict) else None
