@@ -83,3 +83,40 @@ export async function checkMoves(moves,suspectColor,count=10,signal) {
   }
   return evidence;
 }
+
+export function analyzeVariations(fen,depth=10,count=4,signal) {
+  return new Promise((resolve,reject)=>{
+    if(signal?.aborted){reject(new Error('Анализ остановлен.'));return;}
+    const worker=new Worker(new URL('./engine/stockfish-19-lite-single.js',document.baseURI));
+    let stage=0,done=false;
+    const lines=new Map();
+    const finish=(err,value)=>{if(done)return;done=true;clearTimeout(timer);worker.terminate();signal?.removeEventListener('abort',abort);err?reject(err):resolve(value);};
+    const abort=()=>finish(new Error('Анализ остановлен.'));
+    const timer=setTimeout(()=>finish(new Error('Stockfish не ответил вовремя.')),45000);
+    signal?.addEventListener('abort',abort,{once:true});
+    worker.onerror=()=>finish(new Error('Не удалось загрузить Stockfish.'));
+    worker.onmessage=e=>{
+      for(const line of String(e.data).split('\n')) {
+        if(stage===0&&line==='uciok') {
+          stage=1;worker.postMessage('setoption name MultiPV value '+Math.max(1,Math.min(6,count)));worker.postMessage('isready');
+        } else if(stage===1&&line==='readyok') {
+          stage=2;worker.postMessage('position fen '+fen);worker.postMessage('go depth '+depth);
+        } else if(stage===2&&line.startsWith('info ')) {
+          const d=Number(line.match(/\bdepth (\d+)/)?.[1]||0);
+          const multipv=Number(line.match(/\bmultipv (\d+)/)?.[1]||1);
+          const pv=line.match(/\bpv (.+)$/)?.[1]?.trim().split(/\s+/)||[];
+          if(!pv.length)return;
+          const prior=lines.get(multipv);
+          if(!prior||d>=prior.depth) {
+            const cp=line.match(/\bscore cp (-?\d+)/),mate=line.match(/\bscore mate (-?\d+)/);
+            lines.set(multipv,{index:multipv,depth:d,scoreCp:cp?Number(cp[1]):0,mate:mate?Number(mate[1]):null,bestMove:pv[0],pv});
+          }
+        } else if(stage===2&&line.startsWith('bestmove ')) {
+          const result=[...lines.values()].sort((a,b)=>a.index-b.index);
+          finish(null,result);
+        }
+      }
+    };
+    worker.postMessage('uci');
+  });
+}
