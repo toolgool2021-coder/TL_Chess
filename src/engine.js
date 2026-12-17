@@ -123,6 +123,9 @@ export function analyzeVariations(fen,depth=10,count=4,signal) {
 
 function chooseStyleMove(fen,candidates,fallback,style){
   if(!candidates.length||!style||style==='balanced')return fallback;
+  const root=new Chess(fen),side=root.turn(),values={p:100,n:320,b:330,r:500,q:900,k:0};
+  const balance=root.board().flat().reduce((sum,piece)=>sum+(piece.color===side?1:-1)*values[piece.type],0);
+  const behind=balance < -120;
   const ranked=candidates.map(candidate=>{
     const chess=new Chess(fen);
     const move=chess.move({from:candidate.move.slice(0,2),to:candidate.move.slice(2,4),...(candidate.move.length>4?{promotion:candidate.move[4]}:{})});
@@ -130,10 +133,11 @@ function chooseStyleMove(fen,candidates,fallback,style){
     let bonus=0;
     const center=['d4','e4','d5','e5','c4','f4','c5','f5'];
     const homeRank=move.color==='w'?'1':'8';
-    if(style==='aggressive'||style==='counter'){
-      if(chess.isCheck())bonus+=style==='aggressive'?115:75;
-      if(move.captured)bonus+=(move.captured==='q'?100:move.captured==='r'?65:35);
-      if(move.san.includes('+'))bonus+=style==='aggressive'?35:20;
+    if(style==='aggressive'||style==='counter'||style==='berserk'){
+      if(chess.isCheck())bonus+=style==='aggressive'?115:style==='berserk'?145:75;
+      if(move.captured)bonus+=(move.captured==='q'?100:move.captured==='r'?65:35)+(style==='berserk'&&behind?35:0);
+      if(move.san.includes('+'))bonus+=style==='aggressive'?35:style==='berserk'?55:20;
+      if(style==='berserk'&&behind&&move.piece!=='p')bonus+=16;
     }
     if(style==='defensive'){
       if(move.flags.includes('k')||move.flags.includes('q'))bonus+=125;
@@ -155,7 +159,7 @@ function chooseStyleMove(fen,candidates,fallback,style){
     return near[0]?.move||fallback;
   }
   const bestScore=Math.max(...ranked.map(x=>x.score));
-  const maxLoss=style==='aggressive'?160:style==='defensive'?90:style==='counter'?125:style==='positional'?100:0;
+  const maxLoss=style==='aggressive'?160:style==='defensive'?90:style==='counter'?125:style==='positional'?100:style==='berserk'?(behind?280:145):0;
   const safe=ranked.filter(x=>bestScore-x.score<=maxLoss);
   safe.sort((a,b)=>(b.score+b.bonus)-(a.score+a.bonus));
   return safe[0]?.move||fallback;
