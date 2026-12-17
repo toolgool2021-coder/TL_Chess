@@ -1,46 +1,116 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111018"><meta name="description" content="Документы и правила проекта TL Chess">
-<title>Документы · TL Chess</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11111c">
+<meta name="description" content="Условия использования, политика конфиденциальности и лицензии TL Chess.">
+<title>Документы TL Chess</title>
 <style>
-:root{color-scheme:dark;--bg:#111018;--panel:#1b1925;--line:#343044;--ink:#f5f1ff;--muted:#aaa4b9;--violet:#b99cff;--soft:#29243a;--mint:#8ae1bd}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 84% 0,#342653 0,transparent 34%),var(--bg);color:var(--ink);font:16px/1.7 Inter,system-ui,-apple-system,sans-serif}
-a{color:var(--violet);text-underline-offset:3px}.wrap{max-width:1000px;width:calc(100% - 36px);margin:auto;padding:18px 0 70px}
-header{display:flex;align-items:center;justify-content:space-between;padding:10px 0 20px;border-bottom:1px solid var(--line)}
-.brand{color:var(--ink);display:flex;gap:12px;align-items:center;text-decoration:none;font-size:19px;font-weight:800}.icon{display:grid;place-items:center;width:46px;height:46px;border:1px solid #76659b;border-radius:16px;color:var(--violet);font-size:24px;background:#211d2c}
-.support{padding:9px 13px;border:1px solid var(--line);border-radius:12px;text-decoration:none;font-size:14px}
-.hero{padding:48px 0 24px}.eyebrow{color:var(--violet);font:700 11px/1.4 ui-monospace,monospace;letter-spacing:.17em}.hero h1{font-size:clamp(38px,8vw,66px);letter-spacing:-.055em;line-height:1.02;margin:12px 0}.hero p{max-width:690px;color:var(--muted);font-size:18px}
-.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.tag{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:#ddd6e9;background:#181620}
-.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:start}
-nav{position:sticky;top:12px;padding:11px;border:1px solid var(--line);border-radius:18px;background:#191722;display:grid;gap:5px}
-nav a{padding:9px 11px;border-radius:10px;text-decoration:none;color:#d6cfdf;font-size:14px}nav a:hover,nav a:focus{background:var(--soft);color:white}
-main{min-width:0}.card{scroll-margin-top:16px;margin-bottom:14px;padding:23px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.035),transparent 60%),var(--panel);box-shadow:0 14px 40px #0002}
-h2{margin:0 0 12px;font-size:23px;letter-spacing:-.02em}h3{margin:23px 0 5px;font-size:16px}p,li{color:#d0cadb}ul{padding-left:22px}li+li{margin-top:5px}.muted{color:var(--muted)}.callout{border-left:3px solid var(--violet);padding:11px 14px;background:#242032;border-radius:0 12px 12px 0}
-.consent{display:grid;gap:14px}.check{display:flex;align-items:flex-start;gap:12px;padding:15px;border:1px solid var(--line);border-radius:14px;background:#15141d;cursor:pointer}.check input{width:21px;height:21px;accent-color:#a68aff;flex:none;margin:2px 0 0}.check span{font-weight:600}
-button,.button{border:0;border-radius:13px;padding:12px 16px;font:700 15px inherit;background:linear-gradient(110deg,#c0a6ff,#9675ed);color:#1a1525;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-button:disabled{opacity:.45;cursor:not-allowed}.status{min-height:24px;color:var(--mint);font-size:14px}
-footer{padding:24px 4px;color:var(--muted);font-size:13px}
-@media(max-width:720px){.wrap{width:calc(100% - 22px);padding-top:10px}.hero{padding:34px 0 16px}.layout{grid-template-columns:1fr}nav{position:static;display:flex;overflow-x:auto;white-space:nowrap}nav a{flex:none}.card{padding:18px}.hero p{font-size:16px}}
+:root{color-scheme:dark;--bg:#11111c;--panel:#1c1b2a;--panel2:#252437;--line:#383449;--text:#efedfa;--muted:#aaa5bc;--accent:#aa93fa;--accent-soft:#aa93fa1a;--good:#8fdbbb;--radius:18px;font:15px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;min-width:320px;min-height:100vh;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.topbar{height:72px;position:sticky;top:0;z-index:5;background:#171622ee;border-bottom:1px solid var(--line);backdrop-filter:blur(16px)}
+.top-inner{max-width:1120px;height:100%;margin:auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:22px}
+.brand{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:820;letter-spacing:-1px}.brand b{font-weight:500}
+.brand-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--accent);color:#191329;font-size:22px;box-shadow:0 4px 18px #aa93fa25}
+.top-links{display:flex;align-items:center;gap:7px}.top-link{padding:9px 12px;border-radius:10px;color:var(--muted);font-weight:650;font-size:13px}.top-link:hover{background:var(--accent-soft);color:var(--text)}.top-link.primary{color:var(--accent);background:var(--accent-soft)}
+.shell{max-width:1060px;width:calc(100% - 48px);margin:auto;padding:46px 0 72px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 270px;align-items:end;gap:42px;padding:5px 0 28px}
+.eyebrow{display:flex;align-items:center;gap:8px;color:var(--accent);font:700 11px/1.4 ui-monospace,SFMono-Regular,monospace;letter-spacing:.15em;text-transform:uppercase}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px #aa93fa88}
+h1{margin:12px 0 12px;font-size:clamp(38px,7vw,58px);line-height:1.02;letter-spacing:-.055em}
+.intro{max-width:610px;margin:0;color:var(--muted);font-size:16px;line-height:1.65}
+.project-card{padding:17px 18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(140deg,#252437,#1b1a28)}
+.project-card-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.project-card-head strong{color:var(--accent);font:700 11px ui-monospace,monospace}
+.project-meta{display:grid;grid-template-columns:1fr 1fr;gap:13px 10px;padding-top:14px}.meta-label{display:block;color:var(--muted);font-size:11px}.meta-value{display:block;margin-top:2px;font-weight:700;font-size:13px}
+.doc-nav{display:flex;gap:5px;padding:5px;margin:0 0 20px;border:1px solid var(--line);border-radius:14px;background:#171622;overflow-x:auto;scrollbar-width:none}.doc-nav::-webkit-scrollbar{display:none}
+.doc-tab{flex:none;min-height:42px;padding:0 15px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
+.doc-tab:hover{color:var(--text);background:#ffffff08}.doc-tab[aria-selected=true]{color:#191329;background:var(--accent);box-shadow:0 3px 12px #aa93fa30}
+.doc-panel{display:none;animation:enter .22s ease}.doc-panel.active{display:block}@keyframes enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.panel-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:8px 2px 17px}
+.panel-title{margin:0;font-size:26px;letter-spacing:-.035em}.panel-caption{margin:5px 0 0;color:var(--muted);font-size:13px}
+.panel-count{color:var(--muted);font:12px ui-monospace,monospace;white-space:nowrap}
+.doc-list{display:grid;gap:9px}
+.doc-item{overflow:hidden;border:1px solid var(--line);border-radius:15px;background:var(--panel);transition:border-color .18s,background .18s}
+.doc-item[open]{border-color:#665b86;background:linear-gradient(125deg,#1e1c2b,#1b1a28)}
+.doc-item summary{display:flex;align-items:center;gap:13px;min-height:66px;padding:12px 17px;list-style:none;cursor:pointer}
+.doc-item summary::-webkit-details-marker{display:none}
+.doc-index{flex:none;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:#171622;color:var(--accent);font:700 11px ui-monospace,monospace}
+.doc-item[open] .doc-index{border-color:#716597;background:var(--accent-soft)}
+.doc-summary{min-width:0;flex:1}.doc-summary strong{display:block;font-size:15px;line-height:1.35}.doc-summary small{display:block;margin-top:3px;color:var(--muted);font-size:12px}
+.chevron{flex:none;width:22px;height:22px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;color:var(--muted);transition:transform .2s,color .2s}
+.doc-item[open] .chevron{transform:rotate(180deg);color:var(--accent)}
+.doc-body{padding:0 23px 21px 64px;color:#d4d1e1;font-size:14px;line-height:1.75}.doc-body p{margin:0 0 12px}.doc-body p:last-child{margin-bottom:0}
+.doc-body h3{margin:16px 0 5px;color:var(--text);font-size:13px;letter-spacing:.01em}
+.doc-body ul{margin:6px 0 13px;padding-left:19px}.doc-body li+li{margin-top:4px}
+.note{margin-top:13px;padding:12px 14px;border-left:2px solid var(--accent);border-radius:0 10px 10px 0;background:var(--accent-soft);color:#ded8f0}
+.link{color:var(--accent);text-decoration:underline;text-decoration-color:#aa93fa66;text-underline-offset:3px}
+.support-card{margin-top:19px;padding:19px 21px;display:flex;align-items:center;justify-content:space-between;gap:20px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.support-copy strong{display:block;font-size:15px}.support-copy span{display:block;margin-top:3px;color:var(--muted);font-size:13px}
+.support-button{flex:none;display:inline-flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid #665b86;border-radius:11px;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:750}
+.support-button:hover{background:#aa93fa2d}
+footer{max-width:1060px;width:calc(100% - 48px);margin:auto;padding:20px 0 30px;border-top:1px solid var(--line);color:var(--muted);font:11px/1.6 ui-monospace,SFMono-Regular,monospace;letter-spacing:.04em;display:flex;justify-content:space-between;gap:14px}
+[hidden]{display:none!important}
+@media(max-width:760px){.top-inner{padding:0 16px}.brand{font-size:18px}.brand-mark{width:36px;height:36px}.top-link{font-size:12px;padding:8px}.shell{width:calc(100% - 28px);padding:30px 0 48px}.hero{grid-template-columns:1fr;gap:20px;padding-bottom:21px}.project-card{max-width:none}.project-meta{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.meta-label{font-size:10px}.meta-value{font-size:12px}.doc-nav{margin-bottom:15px}.doc-tab{padding:0 12px;min-height:40px}.panel-head{padding:7px 2px 13px}.panel-title{font-size:22px}.doc-item summary{min-height:61px;padding:10px 12px;gap:10px}.doc-index{width:30px;height:30px}.doc-body{padding:0 15px 17px 53px;font-size:13px}.support-card{align-items:flex-start;flex-direction:column;padding:17px}.support-button{width:100%;justify-content:center}footer{width:calc(100% - 28px);flex-direction:column}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
-<body><div class="wrap">
-<header><a class="brand" href="/"><span class="icon" aria-hidden="true">♞</span><span>TL Chess<br><small class="eyebrow">ДОКУМЕНТЫ ПРОЕКТА</small></span></a><a class="support" href="https://support.toolgool.site/?product=chess">Поддержка ↗</a></header>
-<section class="hero"><div class="eyebrow">ПРАВИЛА · ДАННЫЕ · ЛИЦЕНЗИИ</div><h1>Документы TL Chess</h1><p>Понятно о том, как работает проект, какие данные нужны для игры и как связаться с поддержкой.</p><div class="tags"><span class="tag">Публичное имя: Toolgool</span><span class="tag">Кыргызстан</span><span class="tag">Версия 1.0 · 17 декабря 2026</span></div></section>
-<div class="layout"><nav aria-label="Разделы документов"><a href="#agree">Согласие</a><a href="#terms">Условия игры</a><a href="#privacy">Конфиденциальность</a><a href="#data">Запросы по данным</a><a href="#services">Сервисы и лицензии</a><a href="#contact">Контакты</a></nav>
-<main>
-<section class="card" id="agree"><div class="eyebrow">ПО ЖЕЛАНИЮ ПОЛЬЗОВАТЕЛЯ</div><h2>Подтверждение ознакомления</h2><p>Прочитай условия и политику конфиденциальности. Если согласен, поставь галочку сам и нажми кнопку. Отметка сохранится только в этом браузере и не мешает открыть игру.</p><div class="consent"><label class="check"><input type="checkbox" id="agree-check"><span>Я ознакомился с Условиями использования и Политикой конфиденциальности TL Chess и согласен с ними.</span></label><button id="agree-button" type="button" disabled>Подтверждаю согласие</button><div class="status" id="agree-status" role="status" aria-live="polite"></div></div></section>
-<section class="card" id="terms"><div class="eyebrow">01 / ПРАВИЛА</div><h2>Условия использования</h2><p>TL Chess — шахматный сайт и клиент для партий, тренировок, профилей, рейтинга и анализа. Некоторые функции могут обновляться или временно быть недоступны.</p>
-<h3>Аккаунт и поведение</h3><ul><li>Используй ник и изображения, на которые у тебя есть право.</li><li>Не выдавай себя за другого игрока, не вмешивайся в партии и не используй автоматические подсказки, чтобы получить преимущество над соперником.</li><li>Не публикуй в профиле пароли, коды входа или личные данные других людей.</li><li>Рейтинг и результаты рассчитываются сервисом и могут быть исправлены при технической ошибке или подтверждённом нарушении.</li></ul>
-<h3>Stockfish и честная игра</h3><p>Анализ предназначен для тренировок и разбора завершённых партий. Используй подсказки так, чтобы не нарушать правила конкретной партии и не получать нечестное преимущество.</p>
-<h3>Доступность и ответственность</h3><p>Проект предоставляется для личного использования. Мы стремимся поддерживать работу сервиса, но не обещаем постоянную доступность, безошибочные оценки ходов или сохранность локальных настроек устройства. Важные партии сохраняй самостоятельно.</p>
-<h3>Независимость</h3><p>TL Chess не является частью Chess.com, Lichess или ExteraGram и не представляет эти сервисы. Их названия и знаки принадлежат соответствующим владельцам.</p></section>
-<section class="card" id="privacy"><div class="eyebrow">02 / ДАННЫЕ</div><h2>Политика конфиденциальности</h2><p>Проект обрабатывает данные, необходимые для аккаунта, онлайн-партий, безопасности и ответа на обращения.</p><h3>Что может обрабатываться</h3><ul><li>Идентификатор аккаунта и технические сведения, необходимые Firebase Authentication для входа.</li><li>Профиль: игровой ник, имя пользователя и добавленная ссылка на аватар.</li><li>Ходы, время, статус и результат онлайн-партий, а также рейтинг.</li><li>Технические ошибки и сведения, необходимые для защиты аккаунтов и честности партий.</li><li>Настройки сайта в браузере. Необязательная анонимная статистика включается отдельно и только после согласия.</li><li>Текст и контакт, если ты сам написал в поддержку.</li></ul><h3>Цели и хранение</h3><p>Данные используются для входа, отображения профиля, проведения партий, подсчёта рейтинга, защиты сервиса и ответа на запросы. Онлайн-данные хранятся в сервисах Firebase; настройки оформления и отметка согласия могут храниться локально в браузере. Игровой ник и результаты могут быть видны другим игрокам.</p><p class="callout">Не отправляй пароли и одноразовые коды через игровые поля или поддержку. Для входа используй только официальный интерфейс сайта.</p></section>
-<section class="card" id="data"><div class="eyebrow">03 / ТВОИ ЗАПРОСЫ</div><h2>Доступ, исправление и удаление</h2><p>Можно обратиться по поводу доступа к данным, исправления ника, удаления аккаунта или отключения необязательной статистики. Напиши в поддержку и укажи ник и суть запроса. Пароль и код входа не нужны.</p><p>Игровые записи могут быть связаны с результатами других участников. Если удаление отдельной записи повлияет на целостность результата, поддержка объяснит возможные варианты.</p><p>Отметку ознакомления на этой странице можно сбросить удалением данных сайта в настройках браузера.</p></section>
-<section class="card" id="services"><div class="eyebrow">04 / ВНЕШНИЕ КОМПОНЕНТЫ</div><h2>Сторонние сервисы и лицензии</h2><p>Для входа и онлайн-функций используются Firebase и сервисы Google. На обработку данных этими поставщиками также распространяются их собственные условия и политики.</p><p>Движок Stockfish распространяется по лицензии GPL. Текст лицензии и сведения о сторонних компонентах размещаются вместе с исходным кодом соответствующего компонента в репозитории TL Chess.</p><p>Ссылки поддержки и другие внешние сайты работают по своим правилам. Перед отправкой данных проверь адрес страницы.</p></section>
-<section class="card" id="contact"><div class="eyebrow">05 / СВЯЗЬ</div><h2>Поддержка и обновления</h2><p>По вопросам аккаунта, партий, данных и работы сайта используй страницу поддержки TL Chess.</p><a class="button" href="https://support.toolgool.site/?product=chess">Открыть поддержку TL Chess ↗</a><p class="muted">Публичное имя проекта: Toolgool · Кыргызстан. Документы могут обновляться при изменении функций или порядка обработки данных. Дата редакции: 17 декабря 2026.</p></section>
-</main></div><footer>TL Chess · Документы проекта<br>Эта страница описывает правила проекта и порядок обработки данных.</footer></div>
+<body>
+<header class="topbar"><div class="top-inner">
+<a class="brand" href="/"><span class="brand-mark" aria-hidden="true">♞</span><span>TL Chess <b>/ документы</b></span></a>
+<nav class="top-links" aria-label="Ссылки"><a class="top-link primary" href="https://chess.toolgool.site/">К игре</a><a class="top-link" href="https://support.toolgool.site/?product=chess">Поддержка ↗</a></nav>
+</div></header>
+<main class="shell">
+<section class="hero" aria-labelledby="page-title">
+<div><div class="eyebrow"><span class="dot"></span> ПРАВИЛА · ПРИВАТНОСТЬ · ЛИЦЕНЗИИ</div>
+<h1 id="page-title">Документы<br>TL Chess</h1>
+<p class="intro">Условия сервиса и сведения о данных, которые используются для аккаунта, партий и поддержки.</p></div>
+<aside class="project-card" aria-label="О проекте">
+<div class="project-card-head"><span>Карточка проекта</span><strong>TL / CHESS</strong></div>
+<div class="project-meta"><div><span class="meta-label">Публичное имя</span><span class="meta-value">Toolgool</span></div><div><span class="meta-label">Страна</span><span class="meta-value">Кыргызстан</span></div><div><span class="meta-label">Документ</span><span class="meta-value">Редакция 1.0</span></div><div><span class="meta-label">Обновлено</span><span class="meta-value">17.12.2026</span></div></div>
+</aside></section>
+<nav class="doc-nav" role="tablist" aria-label="Документы">
+<button class="doc-tab" id="tab-terms" role="tab" aria-controls="panel-terms" aria-selected="true">Условия</button>
+<button class="doc-tab" id="tab-privacy" role="tab" aria-controls="panel-privacy" aria-selected="false">Конфиденциальность</button>
+<button class="doc-tab" id="tab-data" role="tab" aria-controls="panel-data" aria-selected="false">Данные и запросы</button>
+<button class="doc-tab" id="tab-services" role="tab" aria-controls="panel-services" aria-selected="false">Сервисы и лицензии</button>
+</nav>
+<section class="doc-panel active" id="panel-terms" role="tabpanel" aria-labelledby="tab-terms">
+<div class="panel-head"><div><h2 class="panel-title">Условия использования</h2><p class="panel-caption">Правила работы с TL Chess</p></div><span class="panel-count">01 / 04</span></div>
+<div class="doc-list">
+<details class="doc-item" open><summary><span class="doc-index">01</span><span class="doc-summary"><strong>Что такое TL Chess</strong><small>Сервис, аккаунт и доступность функций</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><p>TL Chess — шахматный сайт и клиент для онлайн-партий, тренировок, профилей, рейтинга и анализа. Функции могут меняться и временно быть недоступны.</p><p>Публичное имя проекта — Toolgool. Используя онлайн-функции, ты подтверждаешь, что прочитал эти условия и политику конфиденциальности.</p></div></details>
+<details class="doc-item"><summary><span class="doc-index">02</span><span class="doc-summary"><strong>Аккаунт и честная игра</strong><small>Ники, партии, рейтинг и подсказки</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><ul><li>Используй ник и изображения, на которые у тебя есть право.</li><li>Не выдавай себя за другого игрока, не вмешивайся в партии и не публикуй чужие личные данные.</li><li>Не используй Stockfish и другие подсказки для получения преимущества в активной рейтинговой партии. Анализ предназначен для тренировки и разбора.</li><li>Рейтинг и результаты могут быть исправлены при подтверждённой технической ошибке или нарушении правил.</li></ul></div></details>
+<details class="doc-item"><summary><span class="doc-index">03</span><span class="doc-summary"><strong>Ограничения сервиса</strong><small>Ответственность и связь с другими платформами</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><p>Проект предоставляется для личного использования. Мы стремимся поддерживать работу сервиса, но не обещаем непрерывный доступ, безошибочные оценки ходов или сохранность локальных настроек устройства. Важные партии сохраняй самостоятельно.</p><p>TL Chess не является частью Chess.com, Lichess или ExteraGram и не представляет эти сервисы. Их названия и знаки принадлежат соответствующим владельцам.</p></div></details>
+</div></section>
+<section class="doc-panel" id="panel-privacy" role="tabpanel" aria-labelledby="tab-privacy">
+<div class="panel-head"><div><h2 class="panel-title">Конфиденциальность</h2><p class="panel-caption">Какие данные нужны и зачем</p></div><span class="panel-count">02 / 04</span></div>
+<div class="doc-list">
+<details class="doc-item" open><summary><span class="doc-index">01</span><span class="doc-summary"><strong>Данные аккаунта и партий</strong><small>То, что требуется для работы онлайн-функций</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><ul><li>Идентификатор аккаунта и сведения, нужные Firebase Authentication для входа.</li><li>Игровой ник, имя пользователя и добавленная ссылка на аватар.</li><li>Ходы, время, результат онлайн-партии и рейтинг.</li><li>Технические сведения об ошибках и работе защиты партий.</li></ul></div></details>
+<details class="doc-item"><summary><span class="doc-index">02</span><span class="doc-summary"><strong>Как используются данные</strong><small>Вход, профиль, матчи и безопасность</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><p>Данные нужны для авторизации, отображения профиля, проведения партий, расчёта рейтинга, защиты от злоупотреблений и ответа на обращения. Игровой ник и результаты могут показываться другим игрокам.</p><p>Необязательная анонимная статистика включается отдельно в настройках сайта и только после согласия. Её можно отключить там же.</p></div></details>
+<details class="doc-item"><summary><span class="doc-index">03</span><span class="doc-summary"><strong>Хранение и безопасность</strong><small>Сайт, устройство и поставщики</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><p>Онлайн-данные хранятся в сервисах Firebase. Настройки оформления и локальная отметка согласия могут храниться в браузере. Доступ к данным ограничивается правилами проекта и проверками сервиса.</p><p class="note">Не отправляй пароли и одноразовые коды в игровых полях или поддержку. Для входа используй официальный интерфейс TL Chess.</p></div></details>
+</div></section>
+<section class="doc-panel" id="panel-data" role="tabpanel" aria-labelledby="tab-data">
+<div class="panel-head"><div><h2 class="panel-title">Данные и запросы</h2><p class="panel-caption">Как запросить доступ, исправление или удаление</p></div><span class="panel-count">03 / 04</span></div>
+<div class="doc-list">
+<details class="doc-item" open><summary><span class="doc-index">01</span><span class="doc-summary"><strong>Обратиться по своим данным</strong><small>Напиши в поддержку с игровым ником</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><p>Ты можешь запросить доступ к данным профиля, исправление ника, удаление аккаунта или отключение необязательной статистики. Укажи ник и суть запроса. Пароль и код входа не нужны.</p></div></details>
+<details class="doc-item"><summary><span class="doc-index">02</span><span class="doc-summary"><strong>Партии и результаты других игроков</strong><small>Что происходит с общими записями</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><p>Запись партии может быть связана с результатом соперника. Если удаление повлияет на целостность общего результата, поддержка объяснит возможные варианты.</p></div></details>
+<details class="doc-item"><summary><span class="doc-index">03</span><span class="doc-summary"><strong>Отзыв согласия</strong><small>Плагин и необязательная статистика</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><p>Согласие при первом запуске хранится в настройках TL Chess на устройстве. Отключи плагин или очисти его данные, чтобы сбросить локальную отметку. Анонимную статистику можно отключить в настройках сайта.</p></div></details>
+</div></section>
+<section class="doc-panel" id="panel-services" role="tabpanel" aria-labelledby="tab-services">
+<div class="panel-head"><div><h2 class="panel-title">Сервисы и лицензии</h2><p class="panel-caption">Сторонние компоненты, которые использует проект</p></div><span class="panel-count">04 / 04</span></div>
+<div class="doc-list">
+<details class="doc-item" open><summary><span class="doc-index">01</span><span class="doc-summary"><strong>Firebase и Google</strong><small>Авторизация и онлайн-функции</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><p>Для авторизации и онлайн-функций используются Firebase и сервисы Google. Их собственные документы также описывают обработку данных этими поставщиками.</p></div></details>
+<details class="doc-item"><summary><span class="doc-index">02</span><span class="doc-summary"><strong>Stockfish и открытые компоненты</strong><small>Лицензии и исходный код</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><p>Движок Stockfish распространяется по лицензии GPL. Текст лицензии и сведения о сторонних компонентах размещаются вместе с исходниками соответствующих компонентов в репозитории TL Chess.</p></div></details>
+<details class="doc-item"><summary><span class="doc-index">03</span><span class="doc-summary"><strong>Внешние ссылки</strong><small>Переходы на другие сайты</small></span><span class="chevron">⌄</span></summary><div class="doc-body"><p>Ссылки поддержки и другие внешние сайты работают по своим правилам. Перед отправкой информации проверь адрес страницы.</p></div></details>
+</div></section>
+<section class="support-card"><div class="support-copy"><strong>Нужна помощь с TL Chess?</strong><span>Поддержка по аккаунту, партиям и вопросам о данных.</span></div><a class="support-button" href="https://support.toolgool.site/?product=chess">Открыть поддержку <span aria-hidden="true">↗</span></a></section>
+</main>
+<footer><span>TL CHESS · ДОКУМЕНТЫ ПРОЕКТА</span><span>Редакция 1.0 · 17 ДЕКАБРЯ 2026 · TOOLGOOL / KG</span></footer>
 <script>
-(()=>{const c=document.getElementById('agree-check'),b=document.getElementById('agree-button'),s=document.getElementById('agree-status'),key='tl-chess-docs-accepted-v1';const saved=localStorage.getItem(key)==='yes';if(saved){s.textContent='Ты уже подтвердил ознакомление в этом браузере.';}c.addEventListener('change',()=>{b.disabled=!c.checked;s.textContent='';});b.addEventListener('click',()=>{if(!c.checked)return;localStorage.setItem(key,'yes');s.textContent='Согласие сохранено в этом браузере.';});})();
-</script></body></html>
+(()=>{const tabs=[...document.querySelectorAll('.doc-tab')],panels=[...document.querySelectorAll('.doc-panel')];function select(tab,focus=false){const id=tab.getAttribute('aria-controls');tabs.forEach(t=>{const active=t===tab;t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;});panels.forEach(p=>p.classList.toggle('active',p.id===id));if(focus)tab.focus();history.replaceState(null,'','#'+id.replace('panel-',''));}tabs.forEach((tab,index)=>{tab.addEventListener('click',()=>select(tab));tab.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length;select(tabs[next],true);});});const hash=location.hash.slice(1);const matching=tabs.find(t=>t.getAttribute('aria-controls')===hash);if(matching)select(matching);})();
+</script>
+</body>
+</html>
