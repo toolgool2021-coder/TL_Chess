@@ -31,6 +31,9 @@ let captureStyle=captureEffectId(localStorage.getItem('tl-chess-capture'));
 let winStyle=localStorage.getItem('tl-chess-win') || 'glow',lossStyle=localStorage.getItem('tl-chess-loss') || 'fade';
 let nameAnimation=localStorage.getItem('tl-chess-name-animation')||'shimmer';
 let nameColor=localStorage.getItem('tl-chess-name-color')||'violet';
+let nameLetterEffect=localStorage.getItem('tl-chess-name-letter-effect')||'none';
+const NAME_LETTER_EFFECTS=['none','wave','bounce','rainbow','swing','glow','typewriter'];
+const BASIC_NAME_LETTER_EFFECTS=['wave','glow'];
 const NAME_ANIMATIONS=['shimmer','pulse','float','underline'];
 const NAME_PALETTES={
   violet:{name:'Лавандовая',a:'#d9ccff',b:'#fff',c:'#9b7aff',glow:'#a98cff99'},
@@ -51,7 +54,7 @@ if(!NAME_ANIMATIONS.includes(nameAnimation))nameAnimation='shimmer';
 if(!NAME_PALETTES[nameColor])nameColor='violet';
 function canUseNameAnimation(profile=user?.profile,uid=user?.uid) {return uid===ADMIN_UID||Number(profile?.rating||0)>=1200;}
 function updateNameAnimationGate() {
-  const select=$('name-animation'),colorSelect=$('name-color'),note=$('name-animation-lock'),colorNote=$('name-color-privilege');
+  const select=$('name-animation'),colorSelect=$('name-color'),letterSelect=$('name-letter-effect'),note=$('name-animation-lock'),colorNote=$('name-color-privilege');
   if(!select)return;
   const allowed=canUseNameAnimation(),admin=user?.uid===ADMIN_UID;
   select.disabled=!allowed;
@@ -65,18 +68,36 @@ function updateNameAnimationGate() {
     if(user&&!admin&&!BASIC_NAME_PALETTES.includes(nameColor)){nameColor='violet';localStorage.setItem('tl-chess-name-color',nameColor);}
     colorSelect.value=ids.includes(nameColor)?nameColor:'violet';
     colorSelect.disabled=!allowed;
-    if(colorNote)colorNote.textContent=admin?'Админская палитра: 10 эксклюзивных цветов. Остальным доступны два базовых.':'Два базовых цвета. Расширенная палитра доступна только админу.';
+    if(colorNote)colorNote.textContent=admin?'Все 12 раскрасок доступны админу.':'Доступны две базовые раскраски.';
+  }
+  if(letterSelect){
+    const ids=admin?NAME_LETTER_EFFECTS:['none',...BASIC_NAME_LETTER_EFFECTS];
+    const tier=admin?'admin':'basic';
+    if(letterSelect.dataset.tier!==tier){
+      const labels={none:'Без эффекта',wave:'Волна по буквам',bounce:'Прыгающие буквы',rainbow:'Цветовой перелив',swing:'Покачивание',glow:'Свечение по буквам',typewriter:'Мерцание по очереди'};
+      letterSelect.replaceChildren(...ids.map(id=>{const option=document.createElement('option');option.value=id;option.textContent=labels[id];return option;}));
+      letterSelect.dataset.tier=tier;
+    }
+    if(!ids.includes(nameLetterEffect))nameLetterEffect='none';
+    letterSelect.value=nameLetterEffect;
+    letterSelect.disabled=!allowed;
   }
   setNameAnimation($('name-animation-preview'),allowed);
 }
 function setNameAnimation(el,active) {
   el.classList.remove(...NAME_ANIMATIONS.map(x=>'admin-name-'+x));
   for(const prop of ['--name-a','--name-b','--name-c','--name-glow'])el.style.removeProperty(prop);
-  if(!active||nameAnimation==='none')return;
+  el.querySelectorAll(':scope > .name-letter').forEach(span=>span.replaceWith(document.createTextNode(span.textContent)));
+  if(!active)return;
   const palette=NAME_PALETTES[nameColor]||NAME_PALETTES.violet;
   el.style.setProperty('--name-a',palette.a);el.style.setProperty('--name-b',palette.b);
   el.style.setProperty('--name-c',palette.c);el.style.setProperty('--name-glow',palette.glow);
-  el.classList.add('admin-name-'+nameAnimation);
+  if(nameAnimation!=='none')el.classList.add('admin-name-'+nameAnimation);
+  if(nameLetterEffect!=='none'){
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];
+    while(walker.nextNode())if(walker.currentNode.textContent.trim())nodes.push(walker.currentNode);
+    for(const node of nodes){const fragment=document.createDocumentFragment();[...node.textContent].forEach((char,index)=>{const span=document.createElement('span');span.className='name-letter name-letter-'+nameLetterEffect;span.textContent=char;span.style.setProperty('--letter-index',index);fragment.append(span);});node.replaceWith(fragment);}
+  }
 }
 const xp=()=>user?.profile?.xp||0;
 const rewardUnlocked=key=>user?.uid===ADMIN_UID||unlocked(key,xp());
@@ -312,11 +333,12 @@ function choiceButton(id,name,art) {
   return button;
 }
 function setupAppearance() {
-  const boards=$('board-themes'),pieces=$('piece-skins'),animationSelect=$('name-animation'),colorSelect=$('name-color');
+  const boards=$('board-themes'),pieces=$('piece-skins'),animationSelect=$('name-animation'),colorSelect=$('name-color'),letterSelect=$('name-letter-effect');
   animationSelect.value=nameAnimation;
   updateNameAnimationGate();
   animationSelect.onchange=()=>{if(!canUseNameAnimation())return;nameAnimation=animationSelect.value;localStorage.setItem('tl-chess-name-animation',nameAnimation);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
   colorSelect.onchange=()=>{const ids=user?.uid===ADMIN_UID?Object.keys(NAME_PALETTES):BASIC_NAME_PALETTES;if(!canUseNameAnimation()||!ids.includes(colorSelect.value))return;nameColor=colorSelect.value;localStorage.setItem('tl-chess-name-color',nameColor);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
+  letterSelect.onchange=()=>{const ids=user?.uid===ADMIN_UID?NAME_LETTER_EFFECTS:BASIC_NAME_LETTER_EFFECTS;if(!canUseNameAnimation()||!ids.includes(letterSelect.value))return;nameLetterEffect=letterSelect.value;localStorage.setItem('tl-chess-name-letter-effect',nameLetterEffect);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
   for(const theme of BOARD_THEMES) {
     const art=document.createElement('span');art.className='board-swatch';
     art.style.setProperty('--sw-light',theme.light);art.style.setProperty('--sw-dark',theme.dark);
