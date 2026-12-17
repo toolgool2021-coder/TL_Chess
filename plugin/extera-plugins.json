@@ -8,10 +8,10 @@
     {
       "id": "tl_chess",
       "name": "TL Chess",
-      "description": "♟ Весь TL Chess внутри ExteraGram: онлайн-партии, рейтинг, премувы и анализ Stockfish. / Full TL Chess inside ExteraGram: online games, ratings, premoves, and Stockfish analysis.",
+      "description": "♟ Весь TL Chess внутри ExteraGram: онлайн-партии, рейтинг, премувы и анализ . / Full TL Chess inside ExteraGram: online games, ratings, premoves, and  analysis.",
       "author": "Toolgool",
       "version": "1.1.0",
-      "icon": "TLplugins/1",
+      "icon": "TLplugins/14",
       "app_version": ">=13.1.1",
       "sdk_version": ">=1.4.4.3",
       "category": [
