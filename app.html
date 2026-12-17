@@ -83,6 +83,11 @@
               <div class="history-controls"><button id="prev-ply" class="secondary" aria-label="Предыдущий ход">‹</button><span id="ply-label"></span><button id="next-ply" class="secondary" aria-label="Следующий ход">›</button><button id="live-ply" class="secondary">К текущему</button></div>
               <div id="move-list" class="move-list"></div>
               <button id="classify-move" class="secondary">Отметить ход</button>
+              <div id="review-engine-box" class="review-engine-box" hidden>
+                <button id="review-engine-start" class="secondary">✦ Анализировать партию</button>
+                <small class="muted">Личный разбор Stockfish. Оценки ходов видны только тебе.</small>
+                <output id="review-engine-status" role="status"></output>
+              </div>
             </div>
           </details>
           <details class="panel-section" id="actions-section">
