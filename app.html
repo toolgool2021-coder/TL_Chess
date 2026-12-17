@@ -54,6 +54,7 @@
           </div>
           <div class="board-actions">
             <button id="online-open" class="primary"><svg><use href="#i-link"/></svg><span>Онлайн</span></button>
+            <button id="bot-open" class="secondary">♟ Бот</button>
             <button id="draw-toggle" class="secondary" aria-pressed="false" title="Рисовать стрелки и отмечать клетки">↗ Стрелки</button>
             <button id="clear-arrows" class="secondary" title="Убрать все стрелки и отметки" aria-label="Очистить стрелки и отметки" disabled>⌫ Очистить</button>
             <button id="classify-live-move" class="secondary" title="Оценить последний ход" hidden>✦ Оценить ход</button>
@@ -72,7 +73,7 @@
           </div>
         </div>
         <aside class="game-panel">
-          <div class="turn-card"><span class="turn-indicator" id="turn-indicator"></span><div><strong id="status">Ход белых</strong><small id="status-detail">Выбери фигуру на доске</small></div></div>
+          <div class="turn-card"><span class="turn-indicator" id="turn-indicator"></span><div><strong id="status">Ход белых</strong><small id="status-detail">Выбери фигуру на доске</small><small id="bot-speech" class="bot-speech" hidden></small></div></div>
           <div id="premove-banner" class="premove-banner" role="status" hidden>
             <div class="premove-head"><strong id="premove-title">Варианты премува</strong><small id="premove-label">Первый легальный ход выполнится после ответа соперника</small></div>
             <div id="premove-alternatives" class="premove-alternatives" aria-label="Варианты премува"></div>
@@ -249,6 +250,16 @@
             <div class="control-grid"><button id="public" class="secondary">Открытая комната</button><button id="lobby" class="secondary">Список комнат</button></div>
             <div id="rooms" class="rooms"></div>
 
+  </dialog>
+  <dialog id="bot-dialog" class="sheet bot-dialog">
+    <div class="sheet-head"><div><p class="eyebrow">ЛОКАЛЬНАЯ ТРЕНИРОВКА</p><h2>Сыграть с ботом</h2></div><button id="bot-close" class="secondary" aria-label="Закрыть">×</button></div>
+    <p class="muted">Выбери условную силу и сторону. Значение показывает примерную сложность, а не официальный рейтинг.</p>
+    <label class="field-label" for="bot-rating">Сложность бота</label>
+    <select id="bot-rating"></select>
+    <label class="field-label" for="bot-side">Ты играешь за</label>
+    <select id="bot-side"><option value="w">Белых</option><option value="b">Чёрных</option></select>
+    <p class="bot-dialog-note">Движок работает на устройстве. На слабых телефонах сильные уровни могут думать немного дольше.</p>
+    <button id="bot-start" class="primary">Начать тренировку</button>
   </dialog>
   <dialog id="rooms-dialog" class="sheet rooms-sheet">
     <div class="sheet-head"><div><p class="eyebrow">ЖИВЫЕ КОМНАТЫ</p><h2>Открытые партии</h2></div><button id="close-rooms" class="secondary" aria-label="Закрыть">×</button></div>
