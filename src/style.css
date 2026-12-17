@@ -712,3 +712,5 @@ button:disabled{cursor:not-allowed;filter:saturate(.55);opacity:.58}
 .review-engine-box output{font-size:12px;color:var(--accent);line-height:1.45}
 .move-classification.engine-classification{box-shadow:0 0 0 1px currentColor,0 0 9px #ae8cff55}
 @media(max-width:480px){.review-engine-box button{min-height:42px}.move-classification.engine-classification{transform:scale(1.05)}}
+
+.board-history-controls{margin:10px 0 0;display:grid;grid-template-columns:44px minmax(52px,1fr) 44px auto;align-items:center;gap:8px}.board-history-controls button{min-height:44px}.board-history-controls #ply-label{text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}.board-history-controls #live-ply{padding-inline:14px;white-space:nowrap}@media(max-width:700px){.board-history-controls{margin:8px 0 12px;gap:6px}.board-history-controls button{min-height:42px;padding:8px 10px}.board-history-controls #live-ply{font-size:13px}}
