@@ -767,3 +767,13 @@ button:disabled{cursor:not-allowed;filter:saturate(.55);opacity:.58}
  @keyframes letter-type{0%,100%{opacity:1}50%{opacity:.45}}
 }
 @media(prefers-reduced-motion:reduce){.name-letter{animation:none!important}}
+
+
+.bot-dialog{width:min(440px,calc(100vw - 28px));padding:clamp(18px,4vw,28px)}
+.bot-dialog .field-label{display:block;margin:16px 0 7px;color:var(--muted,#aaa);font-size:.9rem}
+.bot-dialog select{width:100%;min-height:48px;padding:10px 13px;border:1px solid var(--line,#3a3548);border-radius:13px;background:var(--surface,#211e2b);color:inherit;font:inherit}
+.bot-dialog-note{margin:14px 0;color:var(--muted,#aaa);font-size:.84rem;line-height:1.5}
+.bot-dialog #bot-start{width:100%;margin-top:8px}
+.bot-speech{display:block;margin-top:5px;color:#c8b5ff;font-size:.88rem;animation:bot-speech-in .24s ease-out both}
+@keyframes bot-speech-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.bot-speech{animation:none}}
