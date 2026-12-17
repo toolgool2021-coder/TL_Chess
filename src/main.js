@@ -127,7 +127,7 @@ function reviewLabels(key=reviewKey()) {
   if(!labels){try{labels=JSON.parse(localStorage.getItem('tl-chess-engine-review:'+key)||'null');if(Array.isArray(labels))reviewAnalyses.set(key,labels);}catch{}}
   return labels;
 }
-function canAnalyzeReview() {return user?.uid===ADMIN_UID&&allMoves().length>0&&(!game||game.status==='finished'||(historyReviewing&&game.status==='review'));}
+function canAnalyzeReview() {const admin=user?.uid===ADMIN_UID;const activeAdmin=admin&&game?.status==='active'&&(game.white===user.uid||game.black===user.uid);return admin&&allMoves().length>0&&(!game||game.status==='finished'||activeAdmin||(historyReviewing&&game.status==='review'));}
 function engineScore(result) {if(!result)return 0;if(result.mate!==null)return result.mate>0?100000-Math.min(99,Math.abs(result.mate))*1000:-100000+Math.min(99,Math.abs(result.mate))*1000;return result.scoreCp||0;}
 function classifyEngineMove(before,after,move,forced,afterPosition) {
   const loss=Math.max(0,Math.round(engineScore(before)+engineScore(after)));
@@ -608,7 +608,7 @@ function render() {
   $('engine-box').hidden = !engineAllowed();
   $('review-engine-box').hidden=!canAnalyzeReview();
   $('review-engine-start').disabled=!canAnalyzeReview();
-  $('review-engine-start').textContent=reviewAbort?'Остановить анализ':'✦ Анализировать партию';
+  $('review-engine-start').textContent=reviewAbort?'Остановить анализ':game?.status==='active'?'✦ Оценить ходы сейчас':'✦ Анализировать партию';
   $('engine-toggle').title='Личный анализ Stockfish. Рекомендации видны только администратору.';
   const canStartNext=!game||['finished','cancelled'].includes(game.status);
   $('online-open').hidden=!canStartNext&&!searching&&game.status!=='waiting';
@@ -865,7 +865,7 @@ $('review-engine-start').onclick=async()=>{
     renderMoves();
   } catch(e) {
     $('review-engine-status').textContent=e.message||'Не удалось завершить анализ.';
-  } finally {reviewAbort=null;renderMoves();$('review-engine-start').disabled=!canAnalyzeReview();$('review-engine-start').textContent='✦ Анализировать партию';}
+  } finally {reviewAbort=null;renderMoves();$('review-engine-start').disabled=!canAnalyzeReview();$('review-engine-start').textContent=game?.status==='active'?'✦ Оценить ходы сейчас':'✦ Анализировать партию';}
 };
 function goPly(n) {
   const max=allMoves().length;
