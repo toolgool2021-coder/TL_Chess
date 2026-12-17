@@ -1,7 +1,7 @@
 import './style.css';
 import { Chess } from 'chess.js';
 import { createChessClient, ADMIN_UID } from './chess-client.js';
-import { analyze, analyzePositions, checkMoves } from './engine.js';
+import { analyze, analyzePositions, analyzeVariations, checkMoves } from './engine.js';
 import { MODES } from './rating.js';
 import { boardTools } from './board-tools.js';
 import { CLASSIFICATIONS } from './annotations.js';
@@ -29,6 +29,10 @@ const myColor=()=>ownPieceColor(game,user?.uid,!!game && reviewing?.id===game.id
 let trail=effectId(localStorage.getItem('tl-chess-trail'));
 let captureStyle=captureEffectId(localStorage.getItem('tl-chess-capture'));
 let winStyle=localStorage.getItem('tl-chess-win') || 'glow',lossStyle=localStorage.getItem('tl-chess-loss') || 'fade';
+let nameAnimation=localStorage.getItem('tl-chess-name-animation')||'shimmer';
+const NAME_ANIMATIONS=['shimmer','pulse','float','underline'];
+if(!NAME_ANIMATIONS.includes(nameAnimation))nameAnimation='shimmer';
+function setNameAnimation(el,active) {el.classList.remove(...NAME_ANIMATIONS.map(x=>'admin-name-'+x));if(active&&nameAnimation!=='none')el.classList.add('admin-name-'+nameAnimation);}
 const xp=()=>user?.profile?.xp||0;
 const rewardUnlocked=key=>user?.uid===ADMIN_UID||unlocked(key,xp());
 const prefs={sound:localStorage.getItem('tl-chess-sound')!=='off',
@@ -39,7 +43,7 @@ let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, captureDemoTim
 const marks=new Map();
 const reviewAnalyses=new Map();
 let reviewAbort=null;
-let hintOn = false, hintAbort, hintMove = '', checked = new Set(), checking = new Set(), inspectedOpponentTurns=new Map();
+let hintOn = false, hintAbort, hintMove = '', engineVariations=[], selectedVariation='', checked = new Set(), checking = new Set(), inspectedOpponentTurns=new Map();
 const sideName = c => c === 'w' ? 'Белые' : 'Чёрные';
 const online = () => !!game;
 function ownColor(g=game) {
@@ -175,7 +179,9 @@ function engineAllowed() {
 }
 const tools=boardTools({board:$('board'),overlay:$('board-overlay'),getContext:()=>{
   const ply=currentPly(),m=allMoves()[ply-1];
-  return {key:markKey()+':'+position().fen(),flipped,hint:hintOn&&engineAllowed()?hintMove:'',mark:marks.get(markKey()+':'+ply)||reviewLabels()?.[ply-1]?.id,last:m?.to};
+  const chosen=engineVariations.find(v=>v.bestMove===hintMove),best=Math.max(-100000,...engineVariations.map(variationScore));
+  const chosenIndex=engineVariations.indexOf(chosen),hintMark=chosen?variationMark(chosen,chosenIndex,best)?.id:'best';
+  return {key:markKey()+':'+position().fen(),flipped,hint:hintOn&&engineAllowed()?hintMove:'',hintMark,mark:marks.get(markKey()+':'+ply)||reviewLabels()?.[ply-1]?.id,last:m?.to};
 }});
 const icon = name => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -273,7 +279,10 @@ function choiceButton(id,name,art) {
   return button;
 }
 function setupAppearance() {
-  const boards=$('board-themes'),pieces=$('piece-skins');
+  const boards=$('board-themes'),pieces=$('piece-skins'),animationSelect=$('name-animation');
+  animationSelect.value=nameAnimation;
+  setNameAnimation($('name-animation-preview'),true);
+  animationSelect.onchange=()=>{nameAnimation=animationSelect.value;localStorage.setItem('tl-chess-name-animation',nameAnimation);setNameAnimation($('name-animation-preview'),true);renderPlayerIdentity();profileDisplay();};
   for(const theme of BOARD_THEMES) {
     const art=document.createElement('span');art.className='board-swatch';
     art.style.setProperty('--sw-light',theme.light);art.style.setProperty('--sw-dark',theme.dark);
@@ -662,7 +671,7 @@ function renderPlayerIdentity() {
     const uid=game?.[color==='w'?'white':'black'];
     const p=uid && uid===user?.uid ? user.profile : playerProfiles.get(uid);
     const self=!!uid && uid===user?.uid;
-    $(slot+'-name').classList.toggle('admin-rgb-name',uid===ADMIN_UID);
+    setNameAnimation($(slot+'-name'),uid===ADMIN_UID);
     $(slot+'-name').classList.toggle('player-profile-link',!!uid);
     $(slot+'-name').tabIndex=uid?0:-1;
     $(slot+'-name').setAttribute('role',uid?'button':'text');
@@ -686,7 +695,7 @@ async function openPlayerProfile(uid) {
     const identity=document.createElement('div');identity.className='public-profile-identity';
     const avatar=document.createElement('span');avatar.className='public-profile-avatar';setAvatar(avatar,p.avatarUrl);
     const nameBlock=document.createElement('div'),name=document.createElement('strong'),handle=document.createElement('small');
-    name.textContent=p.name||'Игрок';name.classList.toggle('admin-rgb-name',uid===ADMIN_UID);
+    name.textContent=p.name||'Игрок';setNameAnimation(name,uid===ADMIN_UID);
     handle.textContent=p.username?'@'+p.username:'Игрок TL Chess';nameBlock.append(name,handle);identity.append(avatar,nameBlock);
     const stats=document.createElement('div');stats.className='public-profile-stats';
     const winRate=p.games?Math.round((p.wins||0)/p.games*100):0;
@@ -742,7 +751,7 @@ function matchIntroCard(name,avatarUrl,theme,label,isAdmin=false) {
   const identity=document.createElement('div');identity.className='match-intro-identity';
   const avatar=document.createElement('span');avatar.className='match-intro-avatar';setAvatar(avatar,avatarUrl);
   const text=document.createElement('div'),who=document.createElement('strong'),caption=document.createElement('small');
-  who.classList.toggle('admin-rgb-name',isAdmin);
+  setNameAnimation(who,isAdmin);
   who.textContent=name;caption.textContent=label;text.append(who,caption);identity.append(avatar,text);
   card.append(sample,identity);return card;
 }
@@ -1097,16 +1106,16 @@ function profileDisplay() {
   if(user?.uid!==ADMIN_UID) stopHint();
   if(user) {
     const state=$('auth-state'),name=document.createElement('span');
-    name.textContent=user.profile.name;name.classList.toggle('admin-rgb-name',user.uid===ADMIN_UID);
+    name.textContent=user.profile.name;setNameAnimation(name,user.uid===ADMIN_UID);
     state.replaceChildren(document.createTextNode('Выполнен вход · '),name);
   } else $('auth-state').textContent=authMode==='register'?'Создай аккаунт, чтобы сохранить рейтинг и прогресс.':'Войди, чтобы играть онлайн и сохранять рейтинг.';
   $('auth-title').hidden=!!user; $('auth-state').hidden=!!user; const authModePanel=document.querySelector('.auth-mode');if(authModePanel)authModePanel.hidden=!!user;
   $('auth-form').hidden=!!user; $('google-login').hidden=!!user; $('logout').hidden=!user;
   $('identity-surface').hidden=!user;
   $('profile-display-name').textContent=user ? user.profile.name : 'Гость';
-  $('profile-display-name').classList.toggle('admin-rgb-name',user?.uid===ADMIN_UID);
+  setNameAnimation($('profile-display-name'),user?.uid===ADMIN_UID);
   $('profile-handle').textContent=user?.profile.username ? '@'+user.profile.username : '';
-  $('profile-handle').classList.toggle('admin-rgb-name',user?.uid===ADMIN_UID);
+  setNameAnimation($('profile-handle'),user?.uid===ADMIN_UID);
   setAvatar($('profile-avatar'),user?.profile.avatarUrl);
   $('profile-progress').hidden=!user;
   if(user) {
@@ -1137,7 +1146,7 @@ function refreshLeaders() {
       setAvatar(avatar,p.avatarUrl);
       n.type='button';n.className='leader-profile-link';n.onclick=()=>openPlayerProfile(p.uid);
       const displayName=document.createElement('strong');displayName.textContent=p.name;
-      displayName.classList.toggle('admin-rgb-name',user?.uid===ADMIN_UID&&p.username===user?.profile?.username);
+      setNameAnimation(displayName,user?.uid===ADMIN_UID&&p.username===user?.profile?.username);
       n.append(displayName);
       if(p.username) {const handle=document.createElement('small');handle.textContent='@'+p.username;n.append(handle);}
       r.textContent=p.rating; li.append(avatar,n,r); return li;
@@ -1147,7 +1156,7 @@ function refreshLeaders() {
       self.hidden=false;self.replaceChildren();
       const label=document.createElement('span'),rank=document.createElement('strong'),name=document.createElement('b'),rating=document.createElement('span');
       label.className='leader-self-label';label.textContent='ТВОЁ МЕСТО';
-      rank.textContent=rankedPlace?'#'+rankedPlace:'…';name.textContent=user.profile.name;name.classList.toggle('admin-rgb-name',user.uid===ADMIN_UID);
+      rank.textContent=rankedPlace?'#'+rankedPlace:'…';name.textContent=user.profile.name;setNameAnimation(name,user.uid===ADMIN_UID);
       rating.textContent=user.profile.rating+' ELO';self.append(label,rank,name,rating);
       if(rankedRating!==user.profile.rating) {
         rankedRating=user.profile.rating;const request=++rankRequest;
@@ -1232,22 +1241,72 @@ $('analytics').onchange=()=>{
   client.analyticsConsent(metricsEnabled).then(()=>{if(metricsEnabled) log('interface_open');}).catch(report);
 };
 function stopHint() {
-  hintOn=false; hintAbort?.abort(); hintMove='';
-  $('engine-result').hidden=true; $('engine-toggle').textContent='Stockfish · анализ';
+  hintOn=false; hintAbort?.abort(); hintMove='';engineVariations=[];selectedVariation='';
+  $('engine-result').hidden=true;$('engine-candidates').hidden=true;$('engine-toggle').textContent='Stockfish · анализ';
+}
+function variationScore(v) {
+  if(v.mate!==null)return v.mate>0?100000-Math.abs(v.mate)*1000:-100000+Math.abs(v.mate)*1000;
+  return v.scoreCp||0;
+}
+function variationMark(v,index,bestScore) {
+  if(index===0)return CLASSIFICATIONS.find(x=>x.id==='best');
+  const loss=Math.max(0,Math.round(bestScore-variationScore(v)));
+  const id=loss<=10?'great':loss<=25?'excellent':loss<=50?'good':loss<=100?'inaccuracy':loss<=200?'mistake':'blunder';
+  return CLASSIFICATIONS.find(x=>x.id===id);
+}
+function renderEngineCandidates(fen) {
+  const box=$('engine-candidates');if(!box)return;
+  box.replaceChildren();box.hidden=!hintOn||!engineVariations.length;
+  if(box.hidden)return;
+  const bestScore=Math.max(...engineVariations.map(variationScore));
+  engineVariations.forEach((v,index)=>{
+    const move=new Chess(fen).move({from:v.bestMove.slice(0,2),to:v.bestMove.slice(2,4),...(v.bestMove.length>4?{promotion:v.bestMove[4]}:{})});
+    if(!move)return;
+    const mark=variationMark(v,index,bestScore),row=document.createElement('button');
+    row.type='button';row.className='engine-candidate'+(selectedVariation===v.bestMove?' selected':'');
+    const rank=document.createElement('span');rank.className='engine-candidate-rank';rank.textContent=String(index+1);
+    const san=document.createElement('strong');san.textContent=move.san;
+    const badge=document.createElement('span');badge.className='engine-candidate-grade';badge.style.setProperty('--grade',mark?.color||'#888');
+    if(mark?.image){const img=document.createElement('img');img.src=mark.image;img.alt='';badge.append(img);}else badge.textContent=(mark?.symbol||'•')+' '+(mark?.label||'Вариант');
+    const score=document.createElement('small');score.textContent=v.mate!==null?'мат в '+Math.abs(v.mate):((v.scoreCp>=0?'+':'')+(v.scoreCp/100).toFixed(2));
+    row.append(rank,san,badge,score);
+    row.setAttribute('aria-pressed',String(selectedVariation===v.bestMove));
+    row.onclick=()=>{selectedVariation=v.bestMove;hintMove=v.bestMove;$('engine-result').textContent=mark?.label+' ход · '+move.san;renderEngineCandidates(fen);render();};
+    box.append(row);
+  });
+  const selected=engineVariations.find(v=>v.bestMove===selectedVariation);
+  if(selected){
+    const note=document.createElement('small');note.className='muted engine-candidate-note';note.textContent='Выбери вариант, чтобы увидеть его на доске.';box.append(note);
+    const play=document.createElement('button');play.type='button';play.className='primary engine-candidate-play';play.textContent='Сделать выбранный ход';
+    const chessNow=position(),turn=game?game.status==='active'&&game[ chessNow.turn()==='w'?'white':'black']===user?.uid&&!pendingMove:!chessNow.isGameOver();
+    play.disabled=historyPly!==null||!turn||busy;
+    play.onclick=()=>playEngineCandidate(selected.bestMove,fen);
+    box.append(play);
+  }
+}
+async function playEngineCandidate(uci,fen) {
+  if(!engineAllowed()||!hintOn||historyPly!==null)return;
+  const chess=position(),move=chess.moves({verbose:true}).find(m=>m.from===uci.slice(0,2)&&m.to===uci.slice(2,4)&&(!m.promotion||m.promotion===uci[4]));
+  if(!move)return;
+  selected=move.from;
+  await selectSquare(move.to,chess.get(move.to),move,true);
 }
 async function refreshHint() {
-  if(!hintOn || !engineAllowed()) return;
-  hintAbort?.abort(); hintAbort=new AbortController();
-  const signal=hintAbort.signal, fen=position().fen();
-  $('engine-result').hidden=false; $('engine-result').textContent='Stockfish анализирует…';
+  if(!hintOn||!engineAllowed())return;
+  hintAbort?.abort();hintAbort=new AbortController();
+  const signal=hintAbort.signal,fen=position().fen();
+  $('engine-result').hidden=false;$('engine-result').textContent='Stockfish ищет лучшие варианты…';
+  $('engine-candidates').hidden=true;
   try {
-    const best=await analyze(fen,10,signal);
-    if(signal.aborted) return;
-    hintMove=best;
-    const move=new Chess(fen).move({from:best.slice(0,2),to:best.slice(2,4),...(best.length>4?{promotion:best[4]}:{})});
-    $('engine-result').textContent='Лучший ход · '+(move?.san||best);
-    render();
-  } catch(e) { if(!signal.aborted) {stopHint();report(e);render();} }
+    const variations=await analyzeVariations(fen,10,4,signal);
+    if(signal.aborted)return;
+    engineVariations=variations;
+    if(!selectedVariation||!variations.some(v=>v.bestMove===selectedVariation))selectedVariation=variations[0]?.bestMove||'';
+    hintMove=selectedVariation||variations[0]?.bestMove||'';
+    const best=new Chess(fen).move({from:variations[0].bestMove.slice(0,2),to:variations[0].bestMove.slice(2,4),...(variations[0].bestMove.length>4?{promotion:variations[0].bestMove[4]}:{})});
+    $('engine-result').textContent='4 варианта · лучший: '+(best?.san||variations[0].bestMove);
+    renderEngineCandidates(fen);render();
+  } catch(e) {if(!signal.aborted){stopHint();report(e);render();}}
 }
 $('engine-toggle').onclick=()=>{
   if(!engineAllowed()) return;
