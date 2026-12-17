@@ -39,15 +39,39 @@ export function boardTools({board,overlay,getContext,onChange}) {
     render();
   }
   function arrow(a,flipped,engine=false) {
-    const c=engine?'#41d38a':ARROW_COLORS[a.color];
+    const mark=engine?CLASSIFICATIONS.find(x=>x.id==='best'):null;
+    const c=engine?(mark?.color||'#78b84a'):ARROW_COLORS[a.color];
     if(a.from===a.to) {
       const p=squarePoint(a.from,flipped);
-      overlay.append(node('rect',{x:p.x-47,y:p.y-47,width:94,height:94,rx:4,fill:c,opacity:.48}));
+      overlay.append(node('circle',{cx:p.x,cy:p.y,r:31,fill:c,opacity:.34,stroke:c,'stroke-width':4}));
       return;
     }
-    const id=engine?'arrow-engine':'arrow-'+a.color;
-    overlay.append(node('path',{d:arrowPath(a.from,a.to,flipped),fill:'none',stroke:c,'stroke-width':engine?11:12,
-      'stroke-linecap':'round','stroke-linejoin':'round','marker-end':'url(#'+id+')',opacity:engine?.95:.78}));
+    const from=squarePoint(a.from,flipped),to=squarePoint(a.to,flipped);
+    const dx=to.x-from.x,dy=to.y-from.y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
+    const px=-uy,py=ux,start={x:from.x+ux*17,y:from.y+uy*17},tip={x:to.x-ux*21,y:to.y-uy*21};
+    const base={x:tip.x-ux*28,y:tip.y-uy*28},half=engine?5.5:6.5,head=engine?16:18;
+    const pts=[
+      [start.x+px*half,start.y+py*half],[base.x+px*half,base.y+py*half],
+      [base.x+px*head,base.y+py*head],[tip.x,tip.y],
+      [base.x-px*head,base.y-py*head],[base.x-px*half,base.y-py*half],
+      [start.x-px*half,start.y-py*half]
+    ];
+    const d='M '+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L ')+' Z';
+    overlay.append(node('path',{d,fill:c,stroke:'#11111c','stroke-width':2,'stroke-linejoin':'round',opacity:engine ? 0.94 : 0.84}));
+    if(engine) engineBadge(mark);
+  }
+  function engineBadge(mark) {
+    if(!mark)return;
+    const g=node('g',{class:'engine-arrow-badge'});
+    g.append(node('rect',{x:260,y:14,width:280,height:54,rx:25,fill:'#171622',stroke:mark.color,'stroke-width':3,opacity:.97}));
+    if(mark.image) g.append(node('image',{href:mark.image,x:270,y:19,width:44,height:44}));
+    else {
+      g.append(node('circle',{cx:292,cy:41,r:17,fill:mark.color}));
+      const symbol=node('text',{x:292,y:48,'text-anchor':'middle',fill:'#fff','font-size':23,'font-weight':900,stroke:'none'});
+      symbol.textContent=mark.symbol;g.append(symbol);
+    }
+    const label=node('text',{x:325,y:48,fill:'#f4f0ff','font-size':20,'font-weight':750,stroke:'none'});
+    label.textContent=mark.label+' ход';g.append(label);overlay.append(g);
   }
   function badge(id,square,flipped) {
     const mark=CLASSIFICATIONS.find(x=>x.id===id);
