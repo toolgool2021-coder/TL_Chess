@@ -855,8 +855,17 @@ async function selectSquare(sq, piece, target, myTurn) {
   const chess = position();
   if(!myTurn) {
     if(!canQueuePremove()) return;
-    if(selected && selected!==sq) {
-      if(premoves.some(p=>p.from===selected&&p.to===sq)) {selected=null;render();return;}
+    if(selected===sq) {selected=null;render();return;}
+    if(piece?.color===ownColor()) {selected=sq;render();return;}
+    if(selected) {
+      const duplicate=premoves.findIndex(p=>p.from===selected&&p.to===sq);
+      if(duplicate>=0) {
+        premoves.splice(duplicate,1);
+        if(!premoves.length)premovePreview=-1;
+        else if(premovePreview===duplicate)premovePreview=Math.min(duplicate,premoves.length-1);
+        else if(premovePreview>duplicate)premovePreview--;
+        selected=null;showPremove();render();return;
+      }
       if(premoves.length>=8) {selected=null;notice('Можно добавить до 8 вариантов.');render();return;}
       premoves=[...premoves,{id:game.id,from:selected,to:sq,baseCount:game.moves.length}];
       premovePreview=premoves.length-1;selected=null;showPremove();render();return;
