@@ -6,7 +6,10 @@ export const MOVE_EFFECTS=[
   {id:'neon',name:'Неон',description:'Цветная световая полоса'},
   {id:'ink',name:'Чернила',description:'Тёмные плавные частицы'},
   {id:'ribbon',name:'Лента',description:'Переливающийся след по траектории'},
-  {id:'portal',name:'Портал',description:'Фиолетовые искры и вспышка на клетке'}
+  {id:'portal',name:'Портал',description:'Фиолетовые искры и вспышка на клетке'},
+  {id:'aurora',name:'Северное сияние',description:'Бирюзово-фиолетовое мерцание по траектории'},
+  {id:'embers',name:'Угольки',description:'Тёплые искры медленно гаснут за фигурой'},
+  {id:'lightning',name:'Молния',description:'Резкие электрические импульсы вдоль хода'}
 ];
 export const CAPTURE_EFFECTS=[
   {id:'burst',name:'Искры',description:'Световой импульс прямо на клетке взятия'},
@@ -45,6 +48,8 @@ export function playTrail(stage,from,to,id,duration=220) {
     const s=size*(.5+p.t*.7);
     el.style.width=s+'px';el.style.height=s+'px';
     if(id==='spark'||id==='portal') el.textContent=id==='portal'?'✧':'✦';
+    if(id==='embers')el.textContent='✦';
+    if(id==='lightning')el.textContent='ϟ';
     layer.append(el);
     const a=el.animate([
       {opacity:0,transform:'translate(-50%,-50%) scale(.35)'},
