@@ -124,7 +124,7 @@ export function analyzeVariations(fen,depth=10,count=4,signal) {
 function chooseStyleMove(fen,candidates,fallback,style){
   if(!candidates.length||!style||style==='balanced')return fallback;
   const root=new Chess(fen),side=root.turn(),values={p:100,n:320,b:330,r:500,q:900,k:0};
-  const balance=root.board().flat().reduce((sum,piece)=>sum+(piece.color===side?1:-1)*values[piece.type],0);
+  const balance=root.board().flat().reduce((sum,piece)=>sum+(piece?(piece.color===side?1:-1)*values[piece.type]:0),0);
   const behind=balance < -120;
   const ranked=candidates.map(candidate=>{
     const chess=new Chess(fen);
