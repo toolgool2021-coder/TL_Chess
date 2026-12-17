@@ -41,6 +41,7 @@
     <p id="notice" class="notice" role="status" hidden></p>
     <section id="play-view" class="view">
       <div class="page-heading"><div><p class="eyebrow">ИГРОВАЯ ЗОНА</p><h1>Партия</h1></div><div class="play-heading-actions"><button id="analysis-return" class="secondary" hidden>К истории</button><span class="mode-badge" id="mode-badge"><span></span> Тренировка</span></div></div>
+      <div id="bot-speech-dock" class="bot-speech-dock" hidden aria-live="polite"><span class="bot-speech-icon" aria-hidden="true">✦</span><div><small>РЕПЛИКА СОПЕРНИКА</small><p id="bot-speech" class="bot-speech"></p></div></div>
       <div class="game-layout">
         <div class="board-area">
           <div class="player-bar">
@@ -73,7 +74,7 @@
           </div>
         </div>
         <aside class="game-panel">
-          <div class="turn-card"><span class="turn-indicator" id="turn-indicator"></span><div><strong id="status">Ход белых</strong><small id="status-detail">Выбери фигуру на доске</small><small id="bot-speech" class="bot-speech" hidden></small></div></div>
+          <div class="turn-card"><span class="turn-indicator" id="turn-indicator"></span><div><strong id="status">Ход белых</strong><small id="status-detail">Выбери фигуру на доске</small></div></div>
           <div id="premove-banner" class="premove-banner" role="status" hidden>
             <div class="premove-head"><strong id="premove-title">Варианты премува</strong><small id="premove-label">Первый легальный ход выполнится после ответа соперника</small></div>
             <div id="premove-alternatives" class="premove-alternatives" aria-label="Варианты премува"></div>
@@ -87,7 +88,7 @@
               <button id="classify-move" class="secondary">Отметить ход</button>
               <div id="review-engine-box" class="review-engine-box" hidden>
                 <button id="review-engine-start" class="secondary">✦ Анализировать партию</button>
-                <small class="muted">Личный разбор Stockfish. Оценки ходов видны только тебе.</small>
+                <small class="muted">Личный разбор партии. Оценки ходов видны только тебе.</small>
                 <output id="review-engine-status" role="status"></output>
               </div>
             </div>
@@ -98,7 +99,7 @@
             <button id="reset" class="secondary"><svg><use href="#i-refresh"/></svg>Начать заново</button>
             <button id="pgn-open" class="secondary">PGN · Импорт и экспорт</button>
             <div id="ready-box" class="turn-card" hidden><div><strong>Подтверди готовность</strong><small id="ready-count"></small></div><button id="ready-btn" class="primary">Готов</button></div>
-            <div id="engine-box" class="engine-box" hidden><button id="engine-toggle" class="secondary">Stockfish · включить анализ</button><small class="muted">Личный анализ администратора. Работает во время партии, ходы за тебя не делает.</small><output id="engine-result" hidden></output><div id="engine-candidates" class="engine-candidates" hidden></div></div>
+            <div id="engine-box" class="engine-box" hidden><button id="engine-toggle" class="secondary">Личные подсказки · включить</button><small class="muted">Доступно только администратору. Подсказки не делают ходы за тебя.</small><output id="engine-result" hidden></output><div id="engine-candidates" class="engine-candidates" hidden></div></div>
             <button id="local-mode" class="secondary" hidden>Локальная доска</button>
             <button id="resume" class="secondary" hidden>Вернуться к партии</button>
             <button id="cancel-room" class="secondary danger" hidden>Закрыть комнату</button>
@@ -191,7 +192,7 @@
       </div>
       <div class="surface" id="review-controls" hidden><h2>Решение по партии</h2>
         <p id="review-info" class="muted"></p><div class="control-grid"><button id="void-game" class="secondary danger">Отменить партию</button><button id="resume-game" class="secondary">Продолжить</button></div>
-        <button id="verify-report" class="secondary">Повторить анализ Stockfish</button><output id="verify-result" class="muted"></output>
+        <button id="verify-report" class="secondary">Повторить проверку партии</button><output id="verify-result" class="muted"></output>
         <button id="restrict-suspect" class="secondary danger">Запретить рейтинг игроку</button>
       </div>
     </section>
@@ -256,6 +257,8 @@
     <p class="muted">Выбери условную силу и сторону. Значение показывает примерную сложность, а не официальный рейтинг.</p>
     <label class="field-label" for="bot-rating">Сложность бота</label>
     <select id="bot-rating"></select>
+    <label class="field-label" for="bot-persona">Выбери соперника</label>
+    <select id="bot-persona"><option value="luna">Луна · спокойная и внимательная</option><option value="tactician">Тактик · любит комбинации</option><option value="pixel">Пиксель · шутливый</option><option value="captain">Капитан · объясняет планы</option><option value="shadow">Тень · немногословный</option></select>
     <label class="field-label" for="bot-side">Ты играешь за</label>
     <select id="bot-side"><option value="w">Белых</option><option value="b">Чёрных</option></select>
     <p class="bot-dialog-note">Движок работает на устройстве. На слабых телефонах сильные уровни могут думать немного дольше.</p>
