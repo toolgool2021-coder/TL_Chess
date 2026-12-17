@@ -522,9 +522,9 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 
 /* Exact 8×8 move preview, with a legal b1-c3 knight jump. */
 .effect-demo{width:min(100%,380px);height:auto;aspect-ratio:1;margin:12px auto;border:1px solid #a88bdf55;border-radius:14px;background:conic-gradient(#81799e 25%,#e0dced 0 50%,#81799e 0 75%,#e0dced 0) 0 0/25% 25%;box-shadow:0 12px 32px #09071170;touch-action:manipulation}
-.effect-demo-piece{position:absolute;z-index:2;left:12.5%;top:87.5%;display:grid;place-items:center;width:12.5%;height:12.5%;font:36px/1 Georgia,serif;color:#fff;-webkit-text-stroke:1px #494258;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 3px #15111d90);will-change:left,top,transform}
+.effect-demo-piece{position:absolute;z-index:2;left:18.75%;top:93.75%;display:grid;place-items:center;width:12.5%;height:12.5%;font:36px/1 Georgia,serif;color:#fff;-webkit-text-stroke:1px #494258;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 3px #15111d90);will-change:left,top,transform}
 .effect-demo-art{width:90%;height:90%;object-fit:contain;pointer-events:none}
-.effect-demo::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle at 25% 62.5%,#b99aff28,transparent 16%);opacity:.5}
+.effect-demo::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle at 31.25% 68.75%,#b99aff28,transparent 16%);opacity:.5}
 .demo-land-ring{position:absolute;z-index:1;left:31.25%;top:68.75%;width:12.5%;height:12.5%;border:2px solid #b995ff;border-radius:5px;transform:translate(-50%,-50%);box-shadow:inset 0 0 14px #ac7cff55,0 0 14px #ac7cff88;animation:demo-land .58s ease-out both;pointer-events:none}
 .demo-event{position:absolute;z-index:5;left:50%;top:50%;padding:10px 20px;border:1px solid #ffffff55;border-radius:999px;background:#211b31eF;color:#fff;font-size:clamp(18px,5vw,26px);font-weight:900;letter-spacing:.12em;transform:translate(-50%,-50%);box-shadow:0 0 32px #a77bff88;pointer-events:none}
 .demo-event.check{border-color:#ff8394;background:#3c1c2beF;box-shadow:0 0 36px #ff647c99}
@@ -632,7 +632,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
  #settings-view .appearance-panel{grid-template-columns:minmax(300px,.9fr) minmax(0,1fr) minmax(0,1fr);gap:10px 14px}
 }
 
-/* Keep effect previews in view while browsing long option galleries on phones. */
+/* Effect previews stay in the settings flow so they never cover the option cards. */
 .preview-dock{display:flex;align-items:center;gap:16px;margin:12px 0 16px;padding:12px;border:1px solid #a88bdf55;border-radius:16px;background:linear-gradient(135deg,#29263bfa,#1a1928fa);box-shadow:0 10px 26px #08071145}
 .preview-dock .effect-demo{flex:0 0 min(44%,320px);width:min(44%,320px);margin:0}
 .capture-preview-dock .capture-demo{flex:0 0 min(55%,420px);width:min(55%,420px)}
@@ -646,13 +646,12 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 .result-demo .demo-event{z-index:6}
 @keyframes demo-king-float{50%{transform:translateY(-5px);filter:drop-shadow(0 0 12px #b58bff)}}
 @media(max-width:900px){
- .preview-dock{position:sticky;top:64px;z-index:4;gap:11px;margin:10px -7px 14px;padding:8px;border-radius:14px;backdrop-filter:blur(18px);box-shadow:0 9px 24px #05040b70}
- .preview-dock .effect-demo{flex:0 0 clamp(116px,37vw,148px);width:clamp(116px,37vw,148px);margin:0;border-radius:10px}
+ .preview-dock{position:relative;top:auto;z-index:auto;gap:10px;margin:10px 0 14px;padding:8px;border-radius:14px;box-shadow:0 6px 18px #05040b35}
+ .preview-dock .effect-demo{flex:0 0 clamp(96px,30vw,124px);width:clamp(96px,30vw,124px);margin:0;border-radius:10px}
  .preview-actions{gap:7px}
  .preview-actions button{min-height:44px;padding:7px 8px;font-size:12px}
  .preview-live-label{font-size:8px}
- .capture-preview-dock .capture-demo{flex:0 0 52%;min-width:0;width:52%;height:clamp(72px,24vw,96px);margin:0;background-size:30px 30px}
- .capture-preview-dock .capture-demo-attacker{font-size:30px}
+ .capture-preview-dock .capture-demo{flex:0 0 48%;min-width:0;width:48%;height:auto;aspect-ratio:2/1;margin:0;background-size:25% 50%}
  .preview-result-actions{gap:6px}
  .preview-result-actions button{min-height:40px;padding:6px 5px;font-size:11px}
  .result-demo-king{font-size:clamp(48px,16vw,76px)}
@@ -698,3 +697,13 @@ button:disabled{cursor:not-allowed;filter:saturate(.55);opacity:.58}
 }
 @media(prefers-reduced-motion:reduce){.game-history-row{animation:none}}
 @media(prefers-reduced-motion:reduce){button:not(.square):not(.color-swatch):not(.nav-item){transition:none}}
+
+
+/* Capture preview is a miniature 8×4 board: b1 knight takes c3 pawn. */
+.capture-preview-dock .capture-demo{position:relative;flex:0 0 min(48%,420px);width:min(48%,420px);height:auto;aspect-ratio:2/1;margin:0;background-size:25% 50%;touch-action:manipulation}
+.capture-demo-target,.capture-demo-victim,.capture-demo-attacker{position:absolute;left:31.25%;top:37.5%;width:12.5%;height:25%;transform:translate(-50%,-50%)}
+.capture-demo-target{z-index:1;outline:2px solid #bda1ff;outline-offset:-3px;background:#bda1ff2e;box-shadow:inset 0 0 14px #bda1ff35;pointer-events:none}
+.capture-demo-victim{z-index:2;display:grid;place-items:center;filter:drop-shadow(0 3px 3px #15111d90);pointer-events:none}
+.capture-demo-attacker{z-index:3;display:grid;place-items:center;filter:drop-shadow(0 3px 3px #15111d90);will-change:left,top,transform;pointer-events:none}
+.capture-demo-art{width:90%;height:90%;object-fit:contain}
+.capture-demo-land{position:absolute;z-index:1;left:31.25%;top:37.5%;width:12.5%;height:25%;border:2px solid #d8c2ff;border-radius:4px;transform:translate(-50%,-50%);box-shadow:inset 0 0 14px #b995ff55,0 0 14px #ac7cff88;animation:demo-land .58s ease-out both;pointer-events:none}
