@@ -23,6 +23,51 @@ export function analyze(fen,depth=10,signal) {
     worker.postMessage('uci');
   });
 }
+export function analyzePositions(fens,depth=7,onProgress=()=>{},signal) {
+  return new Promise((resolve,reject)=>{
+    if(!fens.length) {resolve([]);return;}
+    if(signal?.aborted) {reject(new Error('Анализ остановлен.'));return;}
+    const worker=new Worker(new URL('./engine/stockfish-19-lite-single.js',document.baseURI));
+    let done=false,stage=0,index=0,info={depth:0,scoreCp:0,mate:null,pv:[]};
+    const results=[];
+    const finish=(err,value)=>{
+      if(done)return;done=true;clearTimeout(timer);worker.terminate();
+      signal?.removeEventListener('abort',abort);err?reject(err):resolve(value);
+    };
+    const abort=()=>finish(new Error('Анализ остановлен.'));
+    const timer=setTimeout(()=>finish(new Error('Stockfish не ответил вовремя.')),8*60*1000);
+    signal?.addEventListener('abort',abort,{once:true});
+    worker.onerror=()=>finish(new Error('Не удалось загрузить Stockfish.'));
+    const search=()=>{
+      if(index>=fens.length) {finish(null,results);return;}
+      info={depth:0,scoreCp:0,mate:null,pv:[]};
+      worker.postMessage('position fen '+fens[index]);
+      worker.postMessage('go depth '+depth);
+    };
+    worker.onmessage=e=>{
+      for(const line of String(e.data).split('\n')) {
+        if(stage===0&&line==='uciok') {stage=1;worker.postMessage('isready');}
+        else if(stage===1&&line==='readyok') {stage=2;search();}
+        else if(stage===2&&line.startsWith('info ')) {
+          const d=Number(line.match(/\bdepth (\d+)/)?.[1]||0);
+          if(d>=info.depth) {
+            const cp=line.match(/\bscore cp (-?\d+)/),mate=line.match(/\bscore mate (-?\d+)/);
+            info.depth=d;
+            if(cp) {info.scoreCp=Number(cp[1]);info.mate=null;}
+            if(mate) info.mate=Number(mate[1]);
+            const pv=line.match(/\bpv (.+)$/);if(pv) info.pv=pv[1].trim().split(/\s+/);
+          }
+        } else if(stage===2&&line.startsWith('bestmove ')) {
+          results.push({...info,bestMove:line.split(/\s+/)[1]||''});
+          index++;
+          try {onProgress(index,fens.length);} catch {}
+          search();
+        }
+      }
+    };
+    worker.postMessage('uci');
+  });
+}
 export async function checkMoves(moves,suspectColor,count=10,signal) {
   const chess=new Chess(), positions=[];
   for(let i=0;i<moves.length;i++) {
