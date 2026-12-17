@@ -95,7 +95,6 @@
             <button id="local-mode" class="secondary" hidden>Локальная доска</button>
             <button id="resume" class="secondary" hidden>Вернуться к партии</button>
             <button id="cancel-room" class="secondary danger" hidden>Закрыть комнату</button>
-            <button id="invite-friends" class="secondary" hidden>♟ Пригласить друга</button>
             <div id="invite" class="invite" hidden></div>
             <button id="search-shortcut" class="secondary" hidden>Управление поиском</button>
             <div id="draw-controls" class="control-grid" hidden>
@@ -137,10 +136,6 @@
       <div class="surface game-history-panel" id="game-history-panel" hidden>
         <div class="history-panel-head"><div><p class="eyebrow">ТВОИ ПАРТИИ</p><h2>История</h2></div><button id="refresh-history" class="secondary">Обновить</button></div>
         <p id="history-empty" class="muted">Загружаю партии…</p><div id="game-history-list" class="game-history-list"></div>
-      </div>
-      <div class="surface friends-panel" id="friends-panel" hidden>
-        <div class="history-panel-head"><div><p class="eyebrow">ИГРАЙТЕ ВМЕСТЕ</p><h2>Друзья</h2></div><button id="refresh-friends" class="secondary">Обновить</button></div>
-        <h3>Входящие запросы</h3><div id="friend-requests" class="rooms" aria-live="polite"></div><h3>Мои друзья</h3><div id="friend-list" class="rooms" aria-live="polite"></div>
       </div>
       <div class="surface identity-surface" id="identity-surface" hidden>
         <h2>Оформление профиля</h2>
@@ -210,19 +205,19 @@
         </div>
       </div>
       <div class="surface settings-card settings-effects"><details class="appearance-details"><summary><strong>Эффекты движения</strong></summary>
-        <div class="effect-demo" id="effect-demo" aria-hidden="true"><div class="effect-demo-board"></div><span class="effect-demo-piece" id="demo-piece"></span><span class="demo-event" id="demo-event" hidden></span></div>
-        <button class="secondary" id="replay-effect">▶ Повторить ход конём</button>
+        <div class="preview-dock move-preview-dock"><div class="effect-demo" id="effect-demo" aria-hidden="true"><div class="effect-demo-board"></div><span class="effect-demo-piece" id="demo-piece"></span></div>
+          <div class="preview-actions"><span class="preview-live-label">ПРЕДПРОСМОТР</span><button class="secondary" id="replay-effect">▶ Повторить ход</button></div></div>
         <div class="effect-gallery" id="trail-options"></div>
       </details></div>
       <div class="surface settings-card settings-capture"><details class="appearance-details"><summary><strong>Эффекты взятия</strong></summary>
         <p class="muted">Эффект появляется на клетке, где была взята фигура.</p>
-        <div class="capture-demo" id="capture-demo" aria-hidden="true"><span class="capture-demo-target"></span><span class="capture-demo-attacker">♞</span></div>
-        <button class="secondary" id="replay-capture">▶ Показать взятие</button>
+        <div class="preview-dock capture-preview-dock"><div class="capture-demo" id="capture-demo" aria-hidden="true"><span class="capture-demo-target"></span><span class="capture-demo-attacker">♞</span></div>
+          <div class="preview-actions"><span class="preview-live-label">ПРЕДПРОСМОТР</span><button class="secondary" id="replay-capture">▶ Показать взятие</button></div></div>
         <div class="effect-gallery" id="capture-options"></div>
       </details></div>
       <div class="surface settings-card settings-results"><details class="appearance-details"><summary><strong>Эффекты результата</strong></summary>
-        <div class="preview-control-grid"><button id="preview-win" class="secondary">▶ Победа</button><button id="preview-loss" class="secondary">▶ Поражение</button></div>
-        <h3>Шах и мат</h3><div class="preview-control-grid"><button id="preview-check" class="secondary">♜ Показать шах</button><button id="preview-mate" class="secondary">♛ Показать мат</button></div>
+        <div class="preview-dock result-preview-dock"><div class="effect-demo result-demo" id="result-effect-demo" aria-hidden="true"><span class="result-demo-king">♚</span><span class="demo-event" id="result-demo-event" hidden></span></div>
+          <div class="preview-actions preview-result-actions"><span class="preview-live-label">ПРЕДПРОСМОТР</span><button id="preview-win" class="secondary">▶ Победа</button><button id="preview-loss" class="secondary">▶ Поражение</button><button id="preview-check" class="secondary">♜ Шах</button><button id="preview-mate" class="secondary">♛ Мат</button></div></div>
         <h3>Победа</h3><div class="effect-gallery" id="win-options"></div>
         <h3>Поражение</h3><div class="effect-gallery" id="loss-options"></div>
       </details></div>
@@ -252,18 +247,9 @@
     <div class="sheet-head"><div><p class="eyebrow">ЖИВЫЕ КОМНАТЫ</p><h2>Открытые партии</h2></div><button id="close-rooms" class="secondary" aria-label="Закрыть">×</button></div>
     <p class="muted">Список обновляется автоматически.</p><div id="live-rooms" class="rooms room-list" role="list" aria-live="polite"></div>
   </dialog>
-  <dialog id="friends-invite-dialog" class="sheet rooms-sheet">
-    <div class="sheet-head"><div><p class="eyebrow">ПРИГЛАСИТЬ В ПАРТИЮ</p><h2>Выбери друга</h2></div><button id="close-friends-invite" class="secondary" aria-label="Закрыть">×</button></div>
-    <div id="friends-invite-list" class="rooms room-list"></div>
-  </dialog>
-  <dialog id="game-invite-dialog" class="sheet rooms-sheet">
-    <div class="sheet-head"><div><p class="eyebrow">ПРИГЛАШЕНИЕ</p><h2>Тебя зовут сыграть</h2></div></div>
-    <p id="game-invite-detail" class="muted"></p><div class="control-grid"><button id="accept-game-invite" class="primary">Принять</button><button id="reject-game-invite" class="secondary">Отклонить</button></div>
-  </dialog>
   <dialog id="player-profile-dialog" class="sheet player-profile-sheet">
     <div class="sheet-head"><div><p class="eyebrow">ПРОФИЛЬ ИГРОКА</p><h2 id="public-profile-title">Загрузка…</h2></div><button id="close-player-profile" class="secondary" aria-label="Закрыть">×</button></div>
     <div id="public-profile-content" class="public-profile-content" aria-live="polite"></div>
-    <button id="friend-action" class="primary" hidden></button>
   </dialog>
   <dialog id="classify-dialog" class="sheet">
     <div class="sheet-head"><h2>Оценка хода</h2><button id="close-classify" class="secondary" aria-label="Закрыть">×</button></div>

@@ -100,9 +100,7 @@ input:not([type=checkbox]),select{background:#171622;color:inherit;border:1px so
 .leader-self{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;margin:10px 0 14px;padding:14px 16px;border:1px solid #ad91ff77;border-radius:14px;background:linear-gradient(115deg,#302541,#201d31);box-shadow:0 8px 24px #110e1d55}
 .leader-self-label{grid-column:1/-1;color:var(--accent);font-size:10px;font-weight:850;letter-spacing:.14em}
 .leader-self>strong{grid-row:2/4;color:#d7c5ff;font-size:24px}.leader-self>b{font-size:15px}.leader-self>span:last-child{color:var(--muted);font-size:12px}
-.leader-profile-link{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;border:0;background:transparent;color:inherit;text-align:left;padding:0;cursor:pointer;font:inherit}
-.leader-profile-link strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.leader-profile-link .leader-handle{font-size:12px;line-height:1.25;color:var(--muted);font-weight:500;letter-spacing:.015em}
+.leader-profile-link{display:block;border:0;background:transparent;color:inherit;text-align:left;padding:0;cursor:pointer;font:inherit}
 .leader-profile-link:hover strong,.player-profile-link:hover{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
 .player-profile-link{cursor:pointer;outline-offset:3px}
 .player-profile-sheet{width:min(480px,calc(100% - 24px))}
@@ -113,7 +111,6 @@ input:not([type=checkbox]),select{background:#171622;color:inherit;border:1px so
 .public-profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .public-stat{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(120deg,#252236,#1c1a29)}
 .public-stat small{color:var(--muted);font-size:12px}.public-stat strong{font-size:14px;font-variant-numeric:tabular-nums}
-.friends-panel{overflow:hidden}.friends-panel .history-panel-head h2{margin:0}.friend-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.friend-actions .room-join{min-width:78px}
 .profile-rating-note,.profile-rank-note{margin:12px 0 0;font-size:12px}
 .skin-picker,.check{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .skin-picker img{object-fit:contain}
@@ -634,6 +631,33 @@ body{background:radial-gradient(ellipse at 12% 0%,#262239 0,transparent 43%),#12
 @media(min-width:901px) and (max-width:1150px){
  #settings-view .appearance-panel{grid-template-columns:minmax(300px,.9fr) minmax(0,1fr) minmax(0,1fr);gap:10px 14px}
 }
+
+/* Keep effect previews in view while browsing long option galleries on phones. */
+.preview-dock{display:flex;align-items:center;gap:16px;margin:12px 0 16px;padding:12px;border:1px solid #a88bdf55;border-radius:16px;background:linear-gradient(135deg,#29263bfa,#1a1928fa);box-shadow:0 10px 26px #08071145}
+.preview-dock .effect-demo{flex:0 0 min(44%,320px);width:min(44%,320px);margin:0}
+.capture-preview-dock .capture-demo{flex:0 0 min(55%,420px);width:min(55%,420px)}
+.preview-actions{display:flex;flex:1;flex-direction:column;align-items:stretch;gap:8px;min-width:0}
+.preview-live-label{color:var(--accent);font-size:9px;font-weight:850;letter-spacing:.16em}
+.preview-result-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.preview-result-actions .preview-live-label{grid-column:1/-1}
+.preview-dock button{width:100%;min-height:44px}
+.result-demo{display:grid;place-items:center;background:conic-gradient(#81799e 25%,#e0dced 0 50%,#81799e 0 75%,#e0dced 0) 0 0/25% 25%}
+.result-demo-king{position:relative;z-index:1;font:clamp(48px,14vw,100px)/1 Georgia,serif;color:#f7f1ff;-webkit-text-stroke:2px #40384f;text-shadow:0 4px 8px #100d18,0 0 24px #bd9cff88;animation:demo-king-float 3.2s ease-in-out infinite}
+.result-demo .demo-event{z-index:6}
+@keyframes demo-king-float{50%{transform:translateY(-5px);filter:drop-shadow(0 0 12px #b58bff)}}
+@media(max-width:900px){
+ .preview-dock{position:sticky;top:64px;z-index:4;gap:11px;margin:10px -7px 14px;padding:8px;border-radius:14px;backdrop-filter:blur(18px);box-shadow:0 9px 24px #05040b70}
+ .preview-dock .effect-demo{flex:0 0 clamp(116px,37vw,148px);width:clamp(116px,37vw,148px);margin:0;border-radius:10px}
+ .preview-actions{gap:7px}
+ .preview-actions button{min-height:44px;padding:7px 8px;font-size:12px}
+ .preview-live-label{font-size:8px}
+ .capture-preview-dock .capture-demo{flex:0 0 52%;min-width:0;width:52%;height:clamp(72px,24vw,96px);margin:0;background-size:30px 30px}
+ .capture-preview-dock .capture-demo-attacker{font-size:30px}
+ .preview-result-actions{gap:6px}
+ .preview-result-actions button{min-height:40px;padding:6px 5px;font-size:11px}
+ .result-demo-king{font-size:clamp(48px,16vw,76px)}
+}
+@media(prefers-reduced-motion:reduce){.result-demo-king{animation:none}}
 
 /* Consistent, easy-to-hit controls across the app. */
 button:not(.square):not(.color-swatch):not(.nav-item){min-height:44px;font-size:14px;line-height:1.2;transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease}

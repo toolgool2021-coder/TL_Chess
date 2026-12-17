@@ -33,7 +33,7 @@ const xp=()=>user?.profile?.xp||0;
 const rewardUnlocked=key=>user?.uid===ADMIN_UID||unlocked(key,xp());
 const prefs={sound:localStorage.getItem('tl-chess-sound')!=='off',
   coords:localStorage.getItem('tl-chess-coords')!=='off',legal:localStorage.getItem('tl-chess-legal')!=='off'};
-let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null, authMode='login',stopLobby,stopInvites,pendingGameInvite=null;
+let currentView = 'play', panelTab = 'overview', searching = false, searchTimer, ownRoom, reviewing = null, authMode='login',stopLobby;
 const playerProfiles=new Map();
 let historyPly=null, lastEventKey='', eventTimer, demoEventTimer, settling=false, matchIntroGame='',historyRequestId=0,historyReviewing=false;
 const marks=new Map();
@@ -273,12 +273,12 @@ function demoTrail() {
   piece.style.left='12.5%';piece.style.top='87.5%';
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   stage.querySelector('.demo-land-ring')?.remove();
-  playTrail(stage,from,to,trail,760);
+  playTrail(stage,from,to,trail,1300);
   const animation=piece.animate([
     {left:'12.5%',top:'87.5%',transform:'translateY(0) scale(1)',offset:0},
     {left:'25%',top:'62.5%',transform:'translateY(-22px) scale(1.08)',offset:.72},
     {left:'25%',top:'62.5%',transform:'translateY(0) scale(1)',offset:1}
-  ],{duration:760,easing:'cubic-bezier(.18,.72,.24,1)',fill:'forwards'});
+  ],{duration:1300,easing:'cubic-bezier(.18,.72,.24,1)',fill:'forwards'});
   animation.onfinish=()=>{
     const ring=document.createElement('span');ring.className='demo-land-ring';
     ring.style.left='31.25%';ring.style.top='68.75%';stage.append(ring);
@@ -292,13 +292,13 @@ function demoCapture(id=captureStyle) {
   playCapture(stage,square.getBoundingClientRect(),id);
 }
 function previewBoardCue(mate=false) {
-  const stage=$('effect-demo'),event=$('demo-event');
+  const stage=$('result-effect-demo'),event=$('result-demo-event');
   clearTimeout(demoEventTimer);
   event.textContent=mate?'МАТ':'ШАХ';event.hidden=false;
   event.className='demo-event '+(mate?'mate':'check');
   void event.offsetWidth;event.classList.add('play-event');
   playResultEffect(stage,mate?'win':'loss',mate?winStyle:lossStyle);
-  demoEventTimer=setTimeout(()=>{event.hidden=true;},mate?2600:1900);
+  demoEventTimer=setTimeout(()=>{event.hidden=true;},mate?4200:3200);
 }
 function refreshRewards() {
   for(const b of $('board-themes').children) {
@@ -334,11 +334,11 @@ function refreshRewards() {
   });
   choices('win-options',RESULT_EFFECTS.win,'win',winStyle,id=>{
     winStyle=id;localStorage.setItem('tl-chess-win',id);
-    playResultEffect($('effect-demo'),'win',id);
+    playResultEffect($('result-effect-demo'),'win',id);
   });
   choices('loss-options',RESULT_EFFECTS.loss,'loss',lossStyle,id=>{
     lossStyle=id;localStorage.setItem('tl-chess-loss',id);
-    playResultEffect($('effect-demo'),'loss',id);
+    playResultEffect($('result-effect-demo'),'loss',id);
   });
 }
 function updateSeasonPass() {
@@ -372,8 +372,8 @@ function setupMarkTools() {
 }
 $('replay-effect').onclick=demoTrail;
 $('replay-capture').onclick=()=>demoCapture();
-$('preview-win').onclick=()=>playResultEffect($('effect-demo'),'win',winStyle);
-$('preview-loss').onclick=()=>playResultEffect($('effect-demo'),'loss',lossStyle);
+$('preview-win').onclick=()=>playResultEffect($('result-effect-demo'),'win',winStyle);
+$('preview-loss').onclick=()=>playResultEffect($('result-effect-demo'),'loss',lossStyle);
 $('preview-check').onclick=()=>previewBoardCue(false);
 $('preview-mate').onclick=()=>previewBoardCue(true);
 function setupBoardPreferences() {
@@ -525,7 +525,6 @@ function render() {
   } else if(!finished) lastResultFx='';
   $('resign').hidden = !game || game.status !== 'active' || finished || reviewing?.id===game.id;
   $('cancel-room').hidden = !(waiting && game.white === user?.uid);
-  $('invite-friends').hidden = !(waiting && game.white === user?.uid && !!user);
   $('draw-controls').hidden = game?.status !== 'active' || finished || reviewing?.id===game?.id;
   const incomingDraw = !!game?.drawOffer && game.drawOffer !== user?.uid;
   $('offer-draw').hidden = incomingDraw;
@@ -603,16 +602,6 @@ async function openPlayerProfile(uid) {
     const note=document.createElement('p');note.className='muted profile-rating-note';note.textContent='Рейтинг общий для пули, блица, рапида и заочных партий.';
     const rank=document.createElement('p');rank.className='profile-rank-note';rank.textContent='Место в таблице: считаем…';
     content.replaceChildren(identity,stats,note,rank);
-    const friendAction=$('friend-action');
-    friendAction.hidden=!user||uid===user.uid;
-    if(user&&uid!==user.uid) {
-      const state=await client.request('friend_status',{uid});
-      if($('public-profile-title').textContent===(p.name||'Игрок')) {
-        friendAction.dataset.uid=uid;
-        friendAction.textContent=state.state==='friends'?'Удалить из друзей':state.state==='outgoing'?'Запрос отправлен':state.state==='incoming'?'Принять запрос в друзья':'Добавить в друзья';
-        friendAction.disabled=state.state==='outgoing';friendAction.dataset.state=state.state;
-      }
-    }
     client.rankFor(p.rating||700).then(place=>{if(dialog.open&&$('public-profile-title').textContent===(p.name||'Игрок'))rank.textContent='Место в таблице: #'+place;}).catch(()=>{rank.textContent='Место в таблице недоступно.';});
   } catch(e) {
     $('public-profile-title').textContent='Не удалось открыть профиль';
@@ -931,10 +920,10 @@ $('lobby').onclick = () => onlineAction(async () => {
     for(const room of rooms) {
       const card=document.createElement('article');card.className='room-card';card.setAttribute('role','listitem');
       const identity=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small');
-      name.textContent=room.whiteName||'Игрок';detail.textContent=(room.status==='active'?'Идёт партия · '+(room.moves?.length||0)+' ходов · ':'')+(MODES[room.mode]?.label||room.mode)+' · '+(room.rated?'Рейтинг':'Без рейтинга')+' · '+(room.whiteRating||700)+' ELO';
+      name.textContent=room.whiteName||'Игрок';detail.textContent=(MODES[room.mode]?.label||room.mode)+' · '+(room.rated?'Рейтинг':'Без рейтинга')+' · '+(room.whiteRating||700)+' ELO';
       identity.append(name,detail);
-      const button=document.createElement('button');button.className='primary room-join';button.textContent=room.status==='active'?'Смотреть':'Играть';
-      button.onclick=()=>{panel.close();onlineAction(async()=>{if(room.status==='active')watch(room.id,await client.request('get',{id:room.id}));else await join(room.id);});};
+      const button=document.createElement('button');button.className='primary room-join';button.textContent='Играть';
+      button.onclick=()=>{panel.close();onlineAction(()=>join(room.id));};
       card.append(identity,button);list.append(card);
     }
   },report);
@@ -942,19 +931,6 @@ $('lobby').onclick = () => onlineAction(async () => {
 $('close-rooms').onclick=()=>$('rooms-dialog').close();
 $('rooms-dialog').addEventListener('close',()=>{stopLobby?.();stopLobby=null;});
 $('close-player-profile').onclick=()=>$('player-profile-dialog').close();
-$('friend-action').onclick=()=>run(async()=>{
-  const button=$('friend-action'),uid=button.dataset.uid,state=button.dataset.state;
-  if(state==='friends') await client.request('friend_remove',{uid});
-  else if(state==='incoming') await client.request('friend_accept',{id:uid+'_'+user.uid});
-  else if(state==='none') await client.request('friend_request',{uid});
-  else return;
-  await openPlayerProfile(uid);await refreshFriends();
-});
-$('refresh-friends').onclick=()=>refreshFriends();
-$('close-friends-invite').onclick=()=>$('friends-invite-dialog').close();
-$('invite-friends').onclick=()=>openFriendInvitePicker();
-$('accept-game-invite').onclick=()=>resolveGameInvite(true);
-$('reject-game-invite').onclick=()=>resolveGameInvite(false);
 $('refresh-history').onclick=()=>refreshGameHistory();
 $('cancel-room').onclick = () => run(async () => {
   if (gameId && confirm('Закрыть комнату?')) await client.request('cancel',{ id:gameId });
@@ -994,68 +970,6 @@ function showBoardEvent(text,key,finished=false) {
   eventTimer=setTimeout(()=>{el.hidden=true;},finished?3600:2100);
 }
 $('accept-claim').onclick=()=>run(()=>client.request('accept_claim',{id:gameId}));
-async function refreshFriends() {
-  if(!user)return;
-  const requests=$('friend-requests'),list=$('friend-list');requests.replaceChildren();list.replaceChildren();
-  try {
-    const data=await client.request('friend_list');
-    for(const request of data.incoming) {
-      const profile=await client.publicProfile(request.from),card=document.createElement('article');card.className='room-card';
-      const identity=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small');
-      name.textContent=profile?.name||'Игрок';detail.textContent='Запрос в друзья';identity.append(name,detail);
-      const controls=document.createElement('div');controls.className='friend-actions';
-      for(const [label,action] of [['Принять','friend_accept'],['Отклонить','friend_reject']]) {
-        const button=document.createElement('button');button.className=action==='friend_accept'?'primary room-join':'secondary room-join';button.textContent=label;
-        button.onclick=()=>run(async()=>{await client.request(action,{id:request.id});await refreshFriends();});controls.append(button);
-      }
-      card.append(identity,controls);requests.append(card);
-    }
-    if(!data.incoming.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Новых запросов нет.';requests.append(empty);}
-    for(const item of data.friends) {
-      const p=item.profile,card=document.createElement('article');card.className='room-card';
-      const identity=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small');
-      name.textContent=p.name||'Игрок';name.classList.toggle('admin-rgb-name',item.uid===ADMIN_UID);
-      detail.textContent=(p.username?'@'+p.username+' · ':'')+(p.rating??700)+' ELO · '+(p.wins||0)+' побед';identity.append(name,detail);
-      const open=document.createElement('button');open.className='secondary room-join';open.textContent='Профиль';open.onclick=()=>openPlayerProfile(item.uid);
-      card.append(identity,open);list.append(card);
-    }
-    if(!data.friends.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Пока нет друзей. Открой профиль игрока из рейтинга и отправь запрос.';list.append(empty);}
-  } catch(e) {requests.textContent=friendlyError(e);}
-}
-async function openFriendInvitePicker() {
-  const dialog=$('friends-invite-dialog'),list=$('friends-invite-list');list.replaceChildren();
-  try {
-    const data=await client.request('friend_list');
-    if(!data.friends.length){const empty=document.createElement('p');empty.className='muted room-empty';empty.textContent='Сначала добавь игрока в друзья через его профиль.';list.append(empty);}
-    for(const item of data.friends) {
-      const card=document.createElement('article');card.className='room-card';
-      const identity=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('small'),button=document.createElement('button');
-      name.textContent=item.profile.name||'Игрок';detail.textContent=(item.profile.username?'@'+item.profile.username+' · ':'')+(item.profile.rating??700)+' ELO';identity.append(name,detail);
-      button.className='primary room-join';button.textContent='Отправить';button.onclick=()=>run(async()=>{
-        button.disabled=true;await client.request('game_invite',{gameId,uid:item.uid});button.textContent='Приглашено';notice('Приглашение отправлено · '+name.textContent);
-      });card.append(identity,button);list.append(card);
-    }
-    dialog.showModal();
-  } catch(e){report(e);}
-}
-function showIncomingInvites(invites) {
-  if(pendingGameInvite||!invites.length)return;
-  pendingGameInvite=invites[0];
-  client.publicProfile(pendingGameInvite.from).then(p=>{
-    if(pendingGameInvite)$('game-invite-detail').textContent=(p?.name||'Друг')+' приглашает тебя в партию.';
-  }).catch(()=>{});
-  if(!$('game-invite-dialog').open)$('game-invite-dialog').showModal();
-}
-async function resolveGameInvite(accept) {
-  const invite=pendingGameInvite;if(!invite)return;
-  try {
-    if(accept) {
-      const result=await client.request('game_invite_accept',{id:invite.id});
-      await join(result.gameId);notice('Подключился к партии друга.');
-    } else await client.request('game_invite_reject',{id:invite.id});
-  } catch(e){report(e);}
-  finally {$('game-invite-dialog').close();pendingGameInvite=null;}
-}
 function profileDisplay() {
   $('admin-nav').hidden=user?.uid!==ADMIN_UID;
   if(user?.uid!==ADMIN_UID) stopHint();
@@ -1067,7 +981,6 @@ function profileDisplay() {
   $('auth-title').hidden=!!user; $('auth-state').hidden=!!user; const authModePanel=document.querySelector('.auth-mode');if(authModePanel)authModePanel.hidden=!!user;
   $('auth-form').hidden=!!user; $('google-login').hidden=!!user; $('logout').hidden=!user;
   $('identity-surface').hidden=!user;
-  $('friends-panel').hidden=!user;
   $('profile-display-name').textContent=user ? user.profile.name : 'Гость';
   $('profile-display-name').classList.toggle('admin-rgb-name',user?.uid===ADMIN_UID);
   $('profile-handle').textContent=user?.profile.username ? '@'+user.profile.username : '';
@@ -1102,9 +1015,9 @@ function refreshLeaders() {
       setAvatar(avatar,p.avatarUrl);
       n.type='button';n.className='leader-profile-link';n.onclick=()=>openPlayerProfile(p.uid);
       const displayName=document.createElement('strong');displayName.textContent=p.name;
-      displayName.classList.toggle('admin-rgb-name',p.uid===ADMIN_UID);
+      displayName.classList.toggle('admin-rgb-name',user?.uid===ADMIN_UID&&p.username===user?.profile?.username);
       n.append(displayName);
-      if(p.username) {const handle=document.createElement('small');handle.className='leader-handle';handle.textContent='@'+p.username;n.append(handle);}
+      if(p.username) {const handle=document.createElement('small');handle.textContent='@'+p.username;n.append(handle);}
       r.textContent=p.rating; li.append(avatar,n,r); return li;
     }));
     const self=$('leader-self');
@@ -1112,12 +1025,9 @@ function refreshLeaders() {
       self.hidden=false;self.replaceChildren();
       const label=document.createElement('span'),rank=document.createElement('strong'),name=document.createElement('b'),rating=document.createElement('span');
       label.className='leader-self-label';label.textContent='ТВОЁ МЕСТО';
-      const ownIndex=rows.findIndex(p=>p.uid===user.uid);
-      if(ownIndex>=0){rankedPlace=ownIndex+1;rankedRating=user.profile.rating;}
-      else if(rankedPlace!==null){rankedPlace=null;rankedRating=null;}
       rank.textContent=rankedPlace?'#'+rankedPlace:'…';name.textContent=user.profile.name;name.classList.toggle('admin-rgb-name',user.uid===ADMIN_UID);
       rating.textContent=user.profile.rating+' ELO';self.append(label,rank,name,rating);
-      if(!rankedPlace&&rankedRating!==user.profile.rating) {
+      if(rankedRating!==user.profile.rating) {
         rankedRating=user.profile.rating;const request=++rankRequest;
         client.rankFor(user.profile.rating).then(n=>{if(request===rankRequest&&user){rankedPlace=n;rank.textContent='#'+n;}}).catch(()=>{if(request===rankRequest)rank.textContent='—';});
       }
@@ -1127,13 +1037,11 @@ function refreshLeaders() {
 let stopLeaders;
 client.onUser((u,e)=>{
   user=u;
-  stopInvites?.();stopInvites=null;pendingGameInvite=null;
   if(!u) {premoves=[];premovePreview=-1;selected=null;}
   $('game-history-panel').hidden=!u;
   applyRewardPreferences();refreshRewards();profileDisplay();render();stopLeaders?.();
   if(u) stopLeaders=refreshLeaders();
-  if(u) stopInvites=client.watchInvites(showIncomingInvites,report);
-  if(u&&currentView==='profile') {refreshGameHistory();refreshFriends();}
+  if(u&&currentView==='profile') refreshGameHistory();
   else { $('leaders').replaceChildren(); $('leader-empty').hidden=false; $('leader-empty').textContent='Войди в аккаунт, чтобы увидеть рейтинг.'; }
   if(e) report(e);
 });
