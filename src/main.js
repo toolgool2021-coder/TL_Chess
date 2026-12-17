@@ -130,7 +130,7 @@ function reviewKey() {return game?.id||'local:'+local.history().join(' ');}
 function reviewLabels(key=reviewKey()) {
   if(user?.uid!==ADMIN_UID)return null;
   let labels=reviewAnalyses.get(key);
-  if(!labels){try{labels=JSON.parse(localStorage.getItem('tl-chess-engine-review:'+key)||'null');if(Array.isArray(labels))reviewAnalyses.set(key,labels);}catch{}}
+  if(!labels){try{labels=JSON.parse(localStorage.getItem('tl-chess-engine-review:v2:'+key)||'null');if(Array.isArray(labels))reviewAnalyses.set(key,labels);}catch{}}
   return labels;
 }
 function canAnalyzeReview() {const admin=user?.uid===ADMIN_UID;const activeAdmin=admin&&game?.status==='active'&&(game.white===user.uid||game.black===user.uid);return admin&&allMoves().length>0&&(!game||game.status==='finished'||activeAdmin||(historyReviewing&&game.status==='review'));}
@@ -139,7 +139,9 @@ function classifyEngineMove(before,after,move,forced,afterPosition) {
   const loss=Math.max(0,Math.round(engineScore(before)+engineScore(after)));
   const exact=before?.bestMove===move.from+move.to+(move.promotion||'');
   const response=after?.bestMove||'',reply=afterPosition?.moves({verbose:true}).find(m=>m.from===response.slice(0,2)&&m.to===response.slice(2,4));
-  const sacrificed=move.piece!=='p'&&reply?.to===move.to&&!!reply.captured;
+  const pieceValue={p:100,n:320,b:330,r:500,q:900,k:20000};
+  const netMaterialOffered=pieceValue[move.piece]-(move.captured?pieceValue[move.captured]:0);
+  const sacrificed=move.piece!=='p'&&netMaterialOffered>=250&&reply?.to===move.to&&reply.captured===move.piece;
   let id='blunder';
   if(forced) id='forced';
   else if(exact&&loss<=10&&sacrificed) id='brilliant';
@@ -167,7 +169,7 @@ async function classifyLatestLiveMove(g) {
     const labels=reviewLabels(g.id)||[];
     labels[ply-1]=classifyEngineMove(evaluations[0],evaluations[1],move,before.moves().length===1,before);
     reviewAnalyses.set(g.id,labels);
-    try{localStorage.setItem('tl-chess-engine-review:'+g.id,JSON.stringify(labels));}catch{}
+    try{localStorage.setItem('tl-chess-engine-review:v2:'+g.id,JSON.stringify(labels));}catch{}
     renderMoves();
   } catch(error) { if(game?.id===g.id&&user?.uid===ADMIN_UID) $('review-engine-status').textContent=error.message||'Stockfish не смог оценить ход.'; }
 }
@@ -891,7 +893,7 @@ $('review-engine-start').onclick=async()=>{
       return result;
     });
     reviewAnalyses.set(reviewKey(),labels);
-    try{localStorage.setItem('tl-chess-engine-review:'+reviewKey(),JSON.stringify(labels));}catch{}
+    try{localStorage.setItem('tl-chess-engine-review:v2:'+reviewKey(),JSON.stringify(labels));}catch{}
     $('review-engine-status').textContent='Готово: оценено ходов '+labels.length+'. Значки добавлены в историю.';
     renderMoves();
   } catch(e) {
